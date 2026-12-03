@@ -24,7 +24,7 @@ from kmcpy.models.lce_kernels import lce_barrier_rates
 from kmcpy.models.rule_barrier_rates import rule_barrier_rates
 from kmcpy.simulator.property import schedule_due
 from kmcpy.simulator.rate_sums import cumulative_sum_from, select_from_rate_tree, update_rate_tree
-from kmcpy.simulator.tracker import Tracker, index_ions_by_site
+from kmcpy.simulator.tracker import Tracker, index_ions_by_site, ion_records
 
 if TYPE_CHECKING:
     from kmcpy.simulator.engine import KMCEngine
@@ -158,11 +158,11 @@ def run_steps(
             updated = dependent_buffer[:count]
             new_rates = rate_buffer[:count]
             rate_kernel(new_rates, updated, occupations, *rate_arguments)
-            for position in range(count):
-                rates[updated[position]] = new_rates[position]
             if use_tree:
-                update_rate_tree(rate_tree, rates, updated, node_buffer)
+                update_rate_tree(rate_tree, updated, new_rates, node_buffer)  # rates are its leaves
             else:
+                for position in range(count):
+                    rates[updated[position]] = new_rates[position]
                 cumulative_sum_from(rates, cumulative_rates, updated[0])  # rows are sorted
 
         if track and _sampling_due(step, time, intervals, time_intervals, last_times):
@@ -398,9 +398,13 @@ class CompiledSteps:
                     self._tracked_hop_displacement(tracker),
                 )
             else:
+                # Strided views like the tracker's (an empty or one-record view would count as
+                # contiguous), so one compiled version serves both.
+                ions = ion_records(2)
                 arrays = (
-                    empty_int, empty_float, empty_float,
-                    empty_int, empty_int, np.zeros((0, 3)), empty_int, empty_float, np.zeros((0, 2, 3)),
+                    empty_int, empty_float, empty_float, empty_int,
+                    ions["site"], ions["displacement"], ions["hop_counter"], ions["squared_hop_sum"],
+                    np.zeros((0, 2, 3)),
                 )
             executed = np.empty(remaining, dtype=np.int64)
             executed_times = np.empty(remaining, dtype=np.float64)

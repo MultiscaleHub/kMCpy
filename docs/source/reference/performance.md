@@ -93,8 +93,10 @@ and keeps them as templates: every other event is a lattice translation of
 one of them. The library stores only the two end sites of each event (8
 bytes); the engine computes an event's local sites, and the events whose
 rates change when it happens, from the templates when it needs them. Per
-event, a run then holds the end sites, the hop state codes (4 bytes), the
-rate (8 bytes) and its place in the rate tree (16 bytes), about 40 bytes.
+event, a run then holds the end sites, the hop state codes (4 bytes) and
+the rate tree of partial sums (16 to 32 bytes, its leaves are the rates),
+about 30 to 45 bytes. Each mobile ion's displacement, hop count and site
+share one 64-byte record, so a hop reads one cache line of ion data.
 
 The local sites (4 bytes each) and the dependencies (4 bytes per dependent
 event, 7 to 17 per event for the NASICON events above) are stored as

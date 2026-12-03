@@ -49,6 +49,23 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+ION_RECORD = np.dtype(
+    {
+        "names": ["displacement", "squared_hop_sum", "hop_counter", "site"],
+        "formats": [(np.float64, 3), np.float64, np.int64, np.int64],
+        "offsets": [0, 24, 32, 40],
+        "itemsize": 64,
+    }
+)
+
+
+def ion_records(n_ions: int) -> np.ndarray:
+    """Zeroed ``ION_RECORD`` array whose records each fill one 64-byte cache line."""
+    buffer = np.zeros(n_ions * ION_RECORD.itemsize + 64, dtype=np.uint8)
+    start = -buffer.ctypes.data % 64
+    return buffer[start : start + n_ions * ION_RECORD.itemsize].view(ION_RECORD)
+
+
 @nb.njit(cache=True)
 def index_ions_by_site(locations, ion_at_site):
     """Fill ``ion_at_site`` with the first ion row on each site, -1 elsewhere."""
@@ -198,13 +215,17 @@ class Tracker:
             self.n_mobile_ion_specie_site = int(np.sum(mobile_states != INVALID_STATE))
             initial_active_occ = np.array(initial_occ[0 : len(mobile_states)])
             mobile_state_mask = (mobile_states != INVALID_STATE) & (initial_active_occ == mobile_states)
-        self.mobile_ion_specie_locations = np.where(mobile_state_mask)[0]
+        locations = np.flatnonzero(mobile_state_mask)
         self._ion_at_site = None
-        self.n_mobile_ion_specie = len(self.mobile_ion_specie_locations)
-        self.displacement = np.zeros((self.n_mobile_ion_specie, 3))
-        self.hop_counter = np.zeros(self.n_mobile_ion_specie, dtype=np.int64)
+        self.n_mobile_ion_specie = len(locations)
+        # One cache line per ion, so a hop reads and writes one line of ion data.
+        ions = ion_records(self.n_mobile_ion_specie)
+        ions["site"] = locations
+        self.mobile_ion_specie_locations = ions["site"]
+        self.displacement = ions["displacement"]
+        self.hop_counter = ions["hop_counter"]
         # Sum of squared hop lengths per ion (Angstrom^2), for the correlation factor.
-        self.squared_hop_sum = np.zeros(self.n_mobile_ion_specie)
+        self.squared_hop_sum = ions["squared_hop_sum"]
 
     # ----- property schedules ---------------------------------------------
 

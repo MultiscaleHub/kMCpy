@@ -302,8 +302,7 @@ def test_engine_update_commits_model_hook_after_state_update(hop_event):
         np.array([0, 1], dtype=np.int64), np.array([0], dtype=np.int64), EMPTY_INDEX, EMPTY_INDEX, EMPTY_INDEX, EMPTY_CELLS,
     )
     kmc._dependent_buffer = np.empty(1, dtype=np.int64)
-    kmc.prob_list = np.array([1.0])
-    kmc.rate_sums = RateSums(kmc.prob_list)
+    kmc.rate_sums = RateSums(np.array([1.0]))
 
     KMCEngine.update(kmc, 0, dt=0.1)
 

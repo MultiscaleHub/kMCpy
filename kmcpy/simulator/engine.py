@@ -97,16 +97,15 @@ class KMCEngine:
         # Rates of all events, through the same batched call that refreshes
         # them after each step, so a rate does not depend on which call
         # computed it.
-        self.prob_list = np.array(
+        self.rate_sums = RateSums(
             self.model.compute_rates(
                 events=self.event_lib.events,
                 event_indices=np.arange(len(self.event_lib), dtype=np.int64),
                 settings=settings,
                 state=self.state,
             ),
-            dtype=np.float64,
+            settings.rate_sum,
         )
-        self.rate_sums = RateSums(self.prob_list, settings.rate_sum)
         self.property_plan = self._property_plan()
         logger.info("%d events, total rate %s Hz", len(self.event_lib), self.rate_sums.total)
 
@@ -151,13 +150,20 @@ class KMCEngine:
         count = fill_dependents_py(self._dependent_buffer, int(event_index), *self._dependency_source)
         if count > 0:
             updated = self._dependent_buffer[:count].copy()
-            self.prob_list[updated] = self.model.compute_rates(
-                events=self.event_lib.events,
-                event_indices=updated,
-                settings=self.settings,
-                state=self.state,
+            self.rate_sums.set(
+                updated,
+                self.model.compute_rates(
+                    events=self.event_lib.events,
+                    event_indices=updated,
+                    settings=self.settings,
+                    state=self.state,
+                ),
             )
-            self.rate_sums.update(self.prob_list, updated)
+
+    @property
+    def prob_list(self) -> np.ndarray:
+        """Rate of each event in Hz (``rate_sums.rates``; change rates with ``rate_sums.set``)."""
+        return self.rate_sums.rates
 
     def pass_length(self) -> int:
         """Number of active sites that can hold the mobile species (one pass)."""

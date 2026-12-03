@@ -482,11 +482,9 @@ def test_rate_sums_never_pick_an_event_with_zero_rate(mode):
 @pytest.mark.unit
 @pytest.mark.parametrize("mode", ["tree", "sequential"])
 def test_rate_sums_follow_updated_rates(mode):
-    rates = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
-    sums = RateSums(rates, mode)
-    rates[[1, 3]] = [0.0, 10.0]
-    sums.update(rates, np.array([3, 1], dtype=np.int64))
-    assert sums.total == 19.0
+    sums = RateSums(np.array([1.0, 2.0, 3.0, 4.0, 5.0]), mode)
+    sums.set(np.array([3, 1], dtype=np.int64), np.array([10.0, 0.0]))
+    assert sums.total == 19.0 and sums.rates.tolist() == [1.0, 0.0, 3.0, 10.0, 5.0]
     # Rates 1, 0, 3, 10, 5: event 2 covers [1, 4) of the total.
     assert sums.pick(_FixedDraws(3.5 / 19.0, 0.5))[0] == 2
     assert sums.pick(_FixedDraws(4.5 / 19.0, 0.5))[0] == 3

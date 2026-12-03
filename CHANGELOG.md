@@ -621,6 +621,13 @@ run instead of the last sample.
   write them out when read. Event files (`EventLibrary.to`) and result
   files store the templates (`"periodic"`: shape, units, offsets), so a
   16x16x16 NASICON event file takes 5 kB instead of 5 MB.
+- The rates are the leaves of the rate tree instead of a separate copy
+  (`RateSums.rates`, changed with `RateSums.set`; `KMCEngine.prob_list`
+  is a view of it), and the tracker keeps each mobile ion's displacement,
+  hop count, squared hop sum and site in one 64-byte record. A step
+  touches fewer cache lines: on 48x48x48 NASICON a constant-barrier step
+  takes 0.88 instead of 0.98 us and an LCE step 1.25 instead of 1.34 us.
+  Seeded results are unchanged.
 
 ### Internal
 

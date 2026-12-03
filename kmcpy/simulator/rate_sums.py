@@ -52,8 +52,8 @@ def build_rate_tree(rates):
 
 
 @nb.njit(cache=True)
-def update_rate_tree(tree, rates, indices, nodes):
-    """Copy ``rates[indices]`` into the leaves of ``tree`` and recompute their ancestors.
+def update_rate_tree(tree, indices, new_rates, nodes):
+    """Set leaf ``indices[k]`` of ``tree`` to ``new_rates[k]`` and recompute the ancestors.
 
     Each node is recomputed from its children, so the tree depends only on
     the current rates, not on the order of earlier updates. Leaves whose
@@ -65,10 +65,10 @@ def update_rate_tree(tree, rates, indices, nodes):
     """
     size = len(tree) // 2
     count = 0
-    for index in indices:
-        leaf = size + index
-        if tree[leaf] != rates[index]:
-            tree[leaf] = rates[index]
+    for position in range(len(indices)):
+        leaf = size + indices[position]
+        if tree[leaf] != new_rates[position]:
+            tree[leaf] = new_rates[position]
             nodes[count] = leaf // 2
             count += 1
     # All leaves are at the same depth, so every node in nodes[:count] is too.
@@ -106,10 +106,12 @@ def select_from_rate_tree(tree, target):
 
 
 class RateSums:
-    """Sums of the event rates in one of ``RATE_SUM_MODES``.
+    """The event rates (``rates``) and their sums in one of ``RATE_SUM_MODES``.
 
     Exactly one of ``tree`` and ``cumulative`` is used; the other is an
-    empty array, so compiled code can tell the modes apart by length.
+    empty array, so compiled code can tell the modes apart by length. With
+    the tree, ``rates`` is a view of its leaves (the rates are stored once);
+    change rates through ``set``.
     """
 
     def __init__(self, rates: np.ndarray, mode: str = "tree") -> None:
@@ -117,9 +119,11 @@ class RateSums:
             raise ValueError(f"rate_sum must be one of {list(RATE_SUM_MODES)}, not {mode!r}")
         self.mode = mode
         empty = np.zeros(0, dtype=np.float64)
-        rates = np.asarray(rates, dtype=np.float64)
+        rates = np.array(rates, dtype=np.float64)
         self.tree = build_rate_tree(rates) if mode == "tree" else empty
         self.cumulative = np.cumsum(rates) if mode == "sequential" else empty
+        size = len(self.tree) // 2
+        self.rates = self.tree[size : size + len(rates)] if mode == "tree" else rates
 
     @property
     def total(self) -> float:
@@ -128,14 +132,16 @@ class RateSums:
             return float(self.tree[1])
         return float(self.cumulative[-1]) if len(self.cumulative) else 0.0
 
-    def update(self, rates: np.ndarray, indices: np.ndarray) -> None:
-        """Take the new ``rates[indices]`` into the sums (``indices``: int64 array)."""
+    def set(self, indices: np.ndarray, new_rates: np.ndarray) -> None:
+        """Set ``rates[indices]`` to ``new_rates`` and update the sums (``indices``: int64 array)."""
         if len(indices) == 0:
             return
+        new_rates = np.asarray(new_rates, dtype=np.float64)
         if self.mode == "tree":
-            update_rate_tree(self.tree, rates, indices, np.empty(len(indices), dtype=np.int64))
+            update_rate_tree(self.tree, indices, new_rates, np.empty(len(indices), dtype=np.int64))
         else:
-            cumulative_sum_from(rates, self.cumulative, indices.min())
+            self.rates[indices] = new_rates
+            cumulative_sum_from(self.rates, self.cumulative, indices.min())
 
     def pick(self, rng: np.random.Generator) -> tuple[int, float]:
         """Draw the next event index and waiting time in s.
