@@ -46,6 +46,11 @@ The local environment must match the model: an
 `hop=` and a cutoff), and a model from `LCEBarrierModel.build` brings its own
 `HopEvents`, so the `events` slot can be left out.
 
+For barriers that depend only on the two end sites, such as a
+[`SiteNetworkModel`](../howto/site_network_model.md) for an amorphous or
+grain-boundary cell, use `kmcpy.NetworkEvents(cutoff=3.5)` (or `pairs=`):
+each hop once, without local sites, and no common site order is needed.
+
 ## Save And Reuse An Event Library
 
 `generate` returns an [`EventLibrary`][kmcpy.event.base.EventLibrary]. Store

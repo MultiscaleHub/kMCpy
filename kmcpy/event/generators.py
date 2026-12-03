@@ -447,6 +447,138 @@ class HopEvents:
         return self._site_centered_events(lattice_structure)
 
 
+@register_event_generator("network")
+class NetworkEvents:
+    """Event slot: hops between sites of the mobile species, without local environments.
+
+    Each hop is one event between its two sites (it runs either way), with
+    no local sites: for models whose barriers depend only on the two end
+    sites, such as ``SiteNetworkModel``. Unlike ``HopEvents`` it needs no
+    common ordering of the sites around each hop, so it works for any
+    network of sites, e.g. a whole amorphous or grain-boundary cell used as
+    the unit cell.
+
+    Parameters:
+        cutoff: Hops join every two sites that can hold the mobile species
+            within this distance in Angstrom.
+        pairs: The hops instead, as ``(site_a, site_b)`` or
+            ``(site_a, site_b, image)`` unit-cell site indices of the
+            template structure; ``image`` is the cell of ``site_b`` relative
+            to ``site_a`` in lattice vectors (default: the nearest image).
+            Each pair is repeated in every cell of the supercell.
+    """
+
+    def __init__(self, cutoff: float | None = None, *, pairs: Sequence[Sequence[Any]] | None = None) -> None:
+        if (cutoff is None) == (pairs is None):
+            raise ValueError("Give one of cutoff= or pairs=")
+        self.cutoff = None if cutoff is None else float(cutoff)
+        self.pairs = None if pairs is None else [_network_pair(pair) for pair in pairs]
+
+    def as_dict(self) -> dict[str, Any]:
+        """Input-file keys (each pair as ``[a, b]`` or ``[a, b, image]``)."""
+        return {
+            "cutoff": self.cutoff,
+            "pairs": None if self.pairs is None else [
+                [a, b] if image is None else [a, b, list(image)] for a, b, image in self.pairs
+            ],
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "NetworkEvents":
+        return cls(**dict(data))
+
+    def hops(self, lattice_structure: LatticeStructure) -> tuple[np.ndarray, np.ndarray]:
+        """Unit-cell site pairs ``(n, 2)`` and images ``(n, 3)`` of the hops, each hop once."""
+        template = lattice_structure.template_structure
+        mobile = {species_label(specie) for specie in lattice_structure.mobile_species}
+        can_hop = np.array(
+            [any(species_label(specie) in mobile for specie in allowed) for allowed in lattice_structure.allowed_species]
+        )
+        if self.pairs is not None:
+            sites, images = [], []
+            for a, b, image in self.pairs:
+                for site in (a, b):
+                    if not 0 <= site < len(template) or not can_hop[site]:
+                        raise ValueError(f"Site {site} of the pair ({a}, {b}) cannot hold the mobile species")
+                if image is None:
+                    image = _nearest_image(template, a, b)
+                sites.append((a, b))
+                images.append(image)
+            sites, images = np.asarray(sites, dtype=np.int64).reshape(-1, 2), np.asarray(images, dtype=np.int64).reshape(-1, 3)
+        else:
+            centers, points, images, _ = template.get_neighbor_list(self.cutoff)
+            images = np.rint(images).astype(np.int64)
+            # Each hop once: from the lower site index (or, between images of one site, towards a positive image).
+            keep = can_hop[centers] & can_hop[points] & (
+                (centers < points) | ((centers == points) & _positive(images))
+            )
+            sites, images = np.stack([centers[keep], points[keep]], axis=1).astype(np.int64), images[keep]
+        if len(sites) == 0:
+            raise ValueError("No hops: no two sites of the mobile species are joined.")
+        canonical = {
+            (a, b, tuple(image)) if (a, b, tuple(image)) <= (b, a, tuple(-image)) else (b, a, tuple(-image))
+            for (a, b), image in zip(sites.tolist(), images)
+        }
+        if len(canonical) != len(sites):
+            raise ValueError("A hop is listed twice (both ways, or twice in pairs=)")
+        return sites, images
+
+    def generate(self, lattice_structure: LatticeStructure) -> EventLibrary:
+        sites, images = self.hops(lattice_structure)
+        ranks = _active_unit_ranks(lattice_structure, len(lattice_structure.template_structure))
+        offsets = np.stack([np.zeros_like(images), images], axis=1)
+        if ranks is not None:
+            library = _periodic_library(lattice_structure, ranks[sites], offsets)
+            if library is not None:
+                logger.info("Generated %d network hops (%d templates)", len(library), len(sites))
+                return library
+        index_of = _active_site_cells(lattice_structure)[2]
+        shape = np.asarray(lattice_structure.supercell_shape, dtype=np.int64)
+        starts, ends = [], []
+        n_cells = int(np.prod(shape))
+        scale = np.diag(shape)
+        cell_table = np.rint(lattice_points_in_supercell(scale) @ scale).astype(int).reshape(-1, 3)
+        for (a, b), image in zip(sites.tolist(), images):
+            target = np.mod(cell_table + image, shape)
+            starts.append(index_of[a, cell_table[:, 0], cell_table[:, 1], cell_table[:, 2]])
+            ends.append(index_of[b, target[:, 0], target[:, 1], target[:, 2]])
+        pairs = np.stack([np.concatenate(starts), np.concatenate(ends)], axis=1)
+        ordered = np.sort(pairs, axis=1)
+        if np.any(ordered[:, 0] == ordered[:, 1]) or len(np.unique(ordered, axis=0)) != len(ordered):
+            raise ValueError(
+                f"supercell_shape {tuple(int(n) for n in shape)} is too small for these hops: a hop joins a "
+                "site to itself, or two hops join the same two sites. Use a larger supercell_shape."
+            )
+        library = EventLibrary.from_arrays(pairs, np.zeros(len(pairs) + 1, dtype=np.int64), np.zeros(0, dtype=np.int64))
+        library = library.take(np.argsort(pairs[:, 0] % n_cells, kind="stable"))
+        library.set_index_metadata(lattice_structure.active_site_order)
+        logger.info("Generated %d network hops", len(library))
+        return library
+
+
+def _network_pair(pair) -> tuple[int, int, tuple[int, int, int] | None]:
+    if len(pair) not in (2, 3):
+        raise ValueError(f"A hop is (site_a, site_b) or (site_a, site_b, image); got {pair!r}")
+    image = None
+    if len(pair) == 3 and pair[2] is not None:
+        image = tuple(int(value) for value in pair[2])
+        if len(image) != 3:
+            raise ValueError(f"A hop image is three integers; got {pair[2]!r}")
+    return int(pair[0]), int(pair[1]), image
+
+
+def _positive(images: np.ndarray) -> np.ndarray:
+    """Whether each image's first nonzero component is positive."""
+    first = np.argmax(images != 0, axis=1)
+    return images[np.arange(len(images)), first] > 0
+
+
+def _nearest_image(structure: Structure, a: int, b: int) -> tuple[int, int, int]:
+    """The cell of site ``b``'s image nearest to site ``a``."""
+    _, image = structure[a].distance_and_image(structure[b])
+    return tuple(int(value) for value in image)
+
+
 def hop_target_labels(lattice_structure: LatticeStructure, site: str, cutoff: float) -> list[str]:
     """CIF labels of the sites a ``site``-labelled site can hop to.
 

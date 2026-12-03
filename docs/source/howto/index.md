@@ -16,6 +16,9 @@ For the main workflow, start with the [tutorial overview](../tutorial/index.md).
 
 - [Use local barrier rules](local_barrier_model.md): define constant,
   count-based, and exact local-environment barriers.
+- [Site-network models](site_network_model.md): one energy per site and one
+  saddle energy per hop, for amorphous and grain-boundary cells from MD or
+  for crystals without fitting.
 - [Basis functions](basis_functions.md): the Chebyshev basis and its
   site functions for binary and multicomponent sites.
 - [NEB fitting details](neb_fitting.md): how NEB entries are read, what the

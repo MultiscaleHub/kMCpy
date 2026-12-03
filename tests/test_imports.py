@@ -38,8 +38,8 @@ def test_top_level_names():
     import kmcpy.simulator
 
     assert set(kmcpy.__all__) == {
-        "__version__", "LatticeStructure", "Simulation", "Results", "HopEvents", "RuleBarrierModel",
-        "LCEBarrierModel", "NEBEntry", "RateModel", "register_model",
+        "__version__", "LatticeStructure", "Simulation", "Results", "HopEvents", "NetworkEvents", "RuleBarrierModel",
+        "SiteNetworkModel", "LCEBarrierModel", "NEBEntry", "RateModel", "register_model",
     }
     assert all(hasattr(kmcpy, name) for name in kmcpy.__all__)
     assert set(kmcpy.simulator.__all__) == {

@@ -37,6 +37,7 @@ nav = [
     "howto/attach_properties.md",
     "howto/custom_model.md",
     "howto/local_barrier_model.md",
+    "howto/site_network_model.md",
     "howto/basis_functions.md",
     "howto/neb_fitting.md",
     "howto/local_site_order.md",

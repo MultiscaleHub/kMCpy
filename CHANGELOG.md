@@ -328,6 +328,18 @@ run instead of the last sample.
 
 ### New features
 
+- `SiteNetworkModel` (`model_type: site_network`): one energy per site and
+  one saddle-point energy per hop, in meV; a hop from `i` to `j` has the
+  barrier `E_ij - E_i`, so the rates obey detailed balance with the site
+  energies. Keys are site indices (with an optional image for hops between
+  the same two sites) or CIF labels. Meant for amorphous and grain-boundary
+  cells whose sites and hops come from MD or machine-learned-potential NEB
+  (the whole cell is the unit cell), and for crystals with known barriers.
+  It runs in the compiled steps, with barriers looked up once per hop (per
+  template). `NetworkEvents` (`events: {type: network}`) generates hops
+  without local sites from a `cutoff` or a list of `pairs`; `HopEvents`
+  needs a common order of the sites around each hop, which a disordered
+  cell does not have. See the how-to "Site-network models".
 - `kmcpy sample all` writes a simulation that runs as it is: it adds
   `structure.cif` (a cubic cell with one Li site and a fixed Cl), the input
   generates the Li hops (`events: {type: hop, cutoff: 4.1}`) in a 4x4x4
