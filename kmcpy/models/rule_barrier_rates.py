@@ -36,8 +36,7 @@ def rule_barrier_rates(
     rates,
     event_indices,
     occupations,
-    from_sites,
-    to_sites,
+    end_sites,
     hop_codes,
     local_offsets,
     local_sites,
@@ -59,7 +58,8 @@ def rule_barrier_rates(
     (``species_match[r, unit-cell site, state]``) and matches when the count
     is within ``rule_min_counts[r]..rule_max_counts[r]``; an allowed event
     gets the rate ``rule_rates[r]`` of its first matching rule. The last rule
-    is a constant, so every event matches a rule. Local sites are
+    is a constant, so every event matches a rule. ``end_sites`` is the
+    ``(n, 2)`` ``EventLibrary.mobile_site_indices``. Local sites are
     ``local_sites[local_offsets[e]:local_offsets[e + 1]]``, or, when
     ``template_unit_bases`` has rows, columns ``2..`` of the event's
     ``PeriodicEventLayout`` template (see ``kmcpy.event.periodic``).
@@ -74,8 +74,8 @@ def rule_barrier_rates(
             reads_local = True
     for position in range(len(event_indices)):
         event = event_indices[position]
-        start = from_sites[event]
-        end = to_sites[event]
+        start = end_sites[event, 0]
+        end = end_sites[event, 1]
         start_occ = occupations[start]
         end_occ = occupations[end]
         if not (
@@ -145,9 +145,7 @@ class RuleBatchRates:
         self.model = model
         self.events = events
         self.key = key
-        mobile = event_library.mobile_site_indices
-        self.from_sites = np.ascontiguousarray(mobile[:, 0])
-        self.to_sites = np.ascontiguousarray(mobile[:, 1])
+        self.end_sites = np.ascontiguousarray(event_library.mobile_site_indices)
         self.hop_codes = (
             event_library.hop_codes
             if event_library.hop_codes is not None
@@ -252,8 +250,7 @@ class RuleBatchRates:
             dtype=np.float64,
         )
         arguments = (
-            self.from_sites,
-            self.to_sites,
+            self.end_sites,
             self.hop_codes,
             *self.site_source,
             kinds, groups, low, high, rule_rates, species_match, unit_of_site,

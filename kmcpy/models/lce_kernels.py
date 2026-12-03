@@ -254,8 +254,7 @@ def lce_barrier_rates(
     rates,
     event_indices,
     occupations,
-    from_sites,
-    to_sites,
+    end_sites,
     hop_codes,
     env_offsets,
     env_sites,
@@ -303,6 +302,7 @@ def lce_barrier_rates(
     ``code_base`` after subtracting ``code_min``. Every event must then have
     the same environment length and ``code_base ** length`` rows.
 
+    ``end_sites`` is the ``(n, 2)`` ``EventLibrary.mobile_site_indices``.
     The environment sites are ``env_sites[env_offsets[e]:env_offsets[e + 1]]``,
     or, when ``template_unit_bases`` has rows, columns ``2..`` of the event's
     ``PeriodicEventLayout`` template (see ``kmcpy.event.periodic``), read in
@@ -318,8 +318,8 @@ def lce_barrier_rates(
     site_values = np.empty((site_site_basis_values.shape[0], site_site_basis_values.shape[2]))
     for position in range(len(event_indices)):
         event_index = event_indices[position]
-        from_occ = occupations[from_sites[event_index]]
-        to_occ = occupations[to_sites[event_index]]
+        from_occ = occupations[end_sites[event_index, 0]]
+        to_occ = occupations[end_sites[event_index, 1]]
         if from_occ == hop_codes[event_index, 0] and to_occ == hop_codes[event_index, 1]:
             direction = 1
         elif from_occ == hop_codes[event_index, 2] and to_occ == hop_codes[event_index, 3]:

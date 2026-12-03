@@ -1,7 +1,7 @@
 """Batched, compiled rates of an ``LCEBarrierModel`` of plain LCE parts (internal).
 
 ``LCEBatchRates`` keeps the arrays the compiled kernel ``lce_barrier_rates``
-needs (event sites, environments, an ``int64`` copy of the occupations, a
+needs (event sites, environments, the state's ``int8`` occupations, a
 table of rates per environment configuration) and evaluates rates of many
 events in one call. ``LCEBarrierModel`` builds one in ``initialize_state``
 when both parts evaluate exactly like ``LocalClusterExpansion.predict``.
@@ -79,9 +79,7 @@ class LCEBatchRates:
         # The sequence compute_rates is called with (checked by identity in can_evaluate).
         self.events = event_library.events if events is None else events
         self.event_count = len(event_library)
-        mobile = event_library.mobile_site_indices
-        self.from_sites = np.ascontiguousarray(mobile[:, 0])
-        self.to_sites = np.ascontiguousarray(mobile[:, 1])
+        self.end_sites = np.ascontiguousarray(event_library.mobile_site_indices)
         self.hop_codes = (
             event_library.hop_codes
             if event_library.hop_codes is not None
@@ -200,8 +198,7 @@ class LCEBatchRates:
         if state is not self.state or state.occupations is not self.occupations or state.step != self.state_step:
             self._sync_occupations(state)
         arguments = (
-            self.from_sites,
-            self.to_sites,
+            self.end_sites,
             self.hop_codes,
             *self.site_source,
             self.env_buffer,

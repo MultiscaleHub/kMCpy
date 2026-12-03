@@ -27,10 +27,11 @@ class CompiledRates(NamedTuple):
     ``kernel(rates, event_indices, occupations, *arguments)`` must be an
     ``njit`` function that writes the rate in Hz of each event in
     ``event_indices`` into ``rates``, giving the same values as
-    ``compute_rates``. ``occupations`` is the model's own ``int64``
-    copy of the active-site occupations: the compiled steps swap the hop end
-    sites in it as events happen, copy the result into the ``SimulationState``, and
-    then call ``steps_applied(state)`` so the model knows its copy is current.
+    ``compute_rates``. ``occupations`` is the active-site occupation array
+    the kernel reads (usually the state's own ``int8`` array): the compiled
+    steps swap the hop end sites in it as events happen, copy the result
+    into the ``SimulationState`` if it is a separate array, and then call
+    ``steps_applied(state)`` so the model knows its array is current.
     """
 
     kernel: Callable

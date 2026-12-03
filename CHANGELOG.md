@@ -628,6 +628,11 @@ run instead of the last sample.
   touches fewer cache lines: on 48x48x48 NASICON a constant-barrier step
   takes 0.88 instead of 0.98 us and an LCE step 1.25 instead of 1.34 us.
   Seeded results are unchanged.
+- The compiled steps and rate kernels read the end sites of an event from
+  the library's `(n, 2)` `mobile_site_indices` (one cache line for both)
+  instead of each keeping its own copies of the start and end sites: 16
+  bytes less per event and copy, and a 48x48x48 NASICON step takes 0.82
+  (constant barrier) and 1.18 us (LCE).
 
 ### Internal
 

@@ -59,8 +59,7 @@ def run_steps(
     rate_tree,
     dependency_source,
     dependent_buffer,
-    from_sites,
-    to_sites,
+    end_sites,
     hop_codes,
     time,
     step,
@@ -106,8 +105,8 @@ def run_steps(
             event = np.searchsorted(cumulative_rates / total, draw, side="right")
         dt = (-1.0 / total) * math.log(rng.random())
 
-        from_site = from_sites[event]
-        to_site = to_sites[event]
+        from_site = end_sites[event, 0]
+        to_site = end_sites[event, 1]
         if track:
             from_occ = occupations[from_site]
             to_occ = occupations[to_site]
@@ -182,8 +181,7 @@ def run_lce_barrier_steps(
     rate_tree,
     dependency_source,
     dependent_buffer,
-    from_sites,
-    to_sites,
+    end_sites,
     hop_codes,
     time,
     step,
@@ -214,8 +212,7 @@ def run_lce_barrier_steps(
         rate_tree,
         dependency_source,
         dependent_buffer,
-        from_sites,
-        to_sites,
+        end_sites,
         hop_codes,
         time,
         step,
@@ -247,8 +244,7 @@ def run_rule_barrier_steps(
     rate_tree,
     dependency_source,
     dependent_buffer,
-    from_sites,
-    to_sites,
+    end_sites,
     hop_codes,
     time,
     step,
@@ -279,8 +275,7 @@ def run_rule_barrier_steps(
         rate_tree,
         dependency_source,
         dependent_buffer,
-        from_sites,
-        to_sites,
+        end_sites,
         hop_codes,
         time,
         step,
@@ -311,8 +306,7 @@ class CompiledSteps:
         self.kmc = kmc
         library = kmc.event_lib
         n_events = len(library)
-        self.from_sites = np.ascontiguousarray(library.mobile_site_indices[:, 0])
-        self.to_sites = np.ascontiguousarray(library.mobile_site_indices[:, 1])
+        self.end_sites = np.ascontiguousarray(library.mobile_site_indices)  # shared with the rate kernels
         self.hop_codes = (
             library.hop_codes
             if library.hop_codes is not None
@@ -421,8 +415,7 @@ class CompiledSteps:
                 kmc.rate_sums.tree,
                 self.dependency_source,
                 self.dependent_buffer,
-                self.from_sites,
-                self.to_sites,
+                self.end_sites,
                 self.hop_codes,
                 float(state.time),
                 int(state.step),
@@ -457,7 +450,7 @@ class CompiledSteps:
         if target is occupations:  # the kernel stepped the state's own array
             return
         if 4 * len(executed) < len(occupations):
-            sites = np.unique(np.concatenate([self.from_sites[executed], self.to_sites[executed]]))
+            sites = np.unique(self.end_sites[executed])
             target[sites] = occupations[sites]
         else:
             target[:] = occupations
