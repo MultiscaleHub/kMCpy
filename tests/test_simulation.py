@@ -251,7 +251,7 @@ def test_input_file_matches_python_setup(nasicon_input, supercell):
 @pytest.mark.unit
 def test_a_registered_event_generator_is_usable_by_type(tmp_path):
     from kmcpy.event import register_event_generator
-    from kmcpy.event.generators import EVENT_GENERATORS
+    from kmcpy.event.registry import EVENT_GENERATORS
 
     @register_event_generator("nearest_hops")
     class NearestHops:

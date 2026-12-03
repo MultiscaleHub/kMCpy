@@ -5,7 +5,7 @@ import numpy as np
 from pymatgen.core import Lattice, Structure
 
 from kmcpy.event import EventLibrary, HopEvent
-from kmcpy.event.hop import (
+from kmcpy.event.direction import (
     HopStateLookup,
     endpoint_direction_from_codes,
     event_direction,

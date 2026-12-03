@@ -5,7 +5,7 @@ import types
 import numpy as np
 import pytest
 
-from kmcpy.event.hop import HopStateLookup
+from kmcpy.event.direction import HopStateLookup
 from kmcpy.simulator.property import PropertyPlan
 from tests.helpers import make_state
 from kmcpy.simulator.tracker import CallbackExecutionError, Tracker

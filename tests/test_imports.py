@@ -6,7 +6,7 @@ import pytest
     "kmcpy.structure.sites",
     "kmcpy.structure.neighbors",
     "kmcpy.structure.species",
-    "kmcpy.event.hop",
+    "kmcpy.event.direction",
     "kmcpy.models.rule_barrier_model",
     "kmcpy.models.lce_kernels",
     "kmcpy.models.external.site_mapping",

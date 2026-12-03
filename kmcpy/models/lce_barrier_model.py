@@ -20,7 +20,7 @@ from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
 from kmcpy.models.local_cluster_space import LocalClusterSpace, center_site_index, cluster_cutoff_list
 from kmcpy.models.fitting.report import FitReport
 from kmcpy.event import Event
-from kmcpy.event.generators import hop_target_labels
+from kmcpy.event.hop_events import hop_target_labels
 from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
 from kmcpy.structure.species import species_label
 from kmcpy.structure.state import SimulationState

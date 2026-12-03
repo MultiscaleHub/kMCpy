@@ -10,8 +10,9 @@ shifted cells come from a table ``neighbor_cells[cell, d]`` over the few
 distinct offsets ``d`` of the templates, so finding a site takes two reads
 and no branches.
 
-The engine and the compiled kernels read sites and dependencies through
-``fill_event_sites`` and ``fill_dependents``, which compute them from the
+The engine and the compiled kernels read sites through ``fill_event_sites``
+and dependencies through ``kmcpy.event.dependencies.fill_dependents``
+(from ``PeriodicEventLayout.dependency_source``), which compute them from the
 templates, so a large supercell needs neither the local-site arrays nor the
 dependency arrays. Libraries without a layout (event files, events added by
 hand) store both as CSR arrays, and the same functions read those.
@@ -217,65 +218,3 @@ def fill_event_sites(buffer, event, local_offsets, local_sites, unit_bases, offs
     for position in range(count):
         buffer[position] = local_sites[start + position]
     return count
-
-
-@nb.njit(inline="always")
-def fill_dependents(buffer, event, dependency_offsets, dependencies, template_offsets, templates, delta_index, neighbors):
-    """Write the events whose rates change after ``event`` to ``buffer`` (sorted, no repeats); return their count.
-
-    Reads ``PeriodicEventLayout.dependency_source`` arrays when
-    ``template_offsets`` has entries, else the CSR rows
-    ``dependencies[dependency_offsets[event]:dependency_offsets[event + 1]]``
-    (which are sorted).
-    """
-    if len(template_offsets) == 0:
-        start = dependency_offsets[event]
-        count = dependency_offsets[event + 1] - start
-        for position in range(count):
-            buffer[position] = dependencies[start + position]
-        return count
-    n_templates = len(template_offsets) - 1
-    cell = event // n_templates
-    template = event - cell * n_templates
-    count = 0
-    ordered = True
-    for entry in range(template_offsets[template], template_offsets[template + 1]):
-        value = neighbors[cell, delta_index[entry]] * n_templates + templates[entry]
-        if count > 0 and value <= buffer[count - 1]:
-            ordered = False
-        buffer[count] = value
-        count += 1
-    if ordered:
-        return count
-    # Shifts across the supercell boundary: insertion sort, and one entry
-    # per event (shifts can land on the same cell in a small supercell).
-    unique = 0
-    for position in range(count):
-        value = buffer[position]
-        place = unique
-        while place > 0 and buffer[place - 1] > value:
-            place -= 1
-        if place > 0 and buffer[place - 1] == value:
-            continue
-        for move in range(unique, place, -1):
-            buffer[move] = buffer[move - 1]
-        buffer[place] = value
-        unique += 1
-    return unique
-
-
-@nb.njit(cache=True)
-def dependency_csr(n_events, row_capacity, dependency_offsets, dependencies, template_offsets, templates, delta_index, neighbors, index_type):
-    """Every row of ``fill_dependents`` as CSR arrays ``(offsets, indices)``."""
-    buffer = np.empty(row_capacity, dtype=np.int64)
-    offsets = np.zeros(n_events + 1, dtype=np.int64)
-    for event in range(n_events):
-        offsets[event + 1] = offsets[event] + fill_dependents(
-            buffer, event, dependency_offsets, dependencies, template_offsets, templates, delta_index, neighbors
-        )
-    indices = np.empty(offsets[n_events], dtype=index_type.dtype)
-    for event in range(n_events):
-        count = fill_dependents(buffer, event, dependency_offsets, dependencies, template_offsets, templates, delta_index, neighbors)
-        for position in range(count):
-            indices[offsets[event] + position] = buffer[position]
-    return offsets, indices

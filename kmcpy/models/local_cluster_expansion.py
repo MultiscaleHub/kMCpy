@@ -7,7 +7,7 @@ import logging
 import warnings
 from kmcpy.io.neb import match_neb_entry
 from kmcpy.models.base import PropertyModel
-from kmcpy.event.hop import event_direction
+from kmcpy.event.direction import event_direction
 from kmcpy.models.local_cluster_space import LocalClusterSpace
 from kmcpy.models.fitting.lasso import fit_lce_coefficients, select_alpha
 from kmcpy.models.fitting.report import PartFit

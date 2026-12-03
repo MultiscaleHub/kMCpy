@@ -1,93 +1,31 @@
-"""Events: instructions for what can happen in a simulation.
+"""The events of a simulation, stored as arrays: ``EventLibrary``.
 
-An event says which sites change, and which other sites its rate depends
-on. It is pure data and computes nothing: rates come from the model, and the
-occupation decides whether and which way an event can happen.
-
-``Event`` is the (experimental) base class; ``HopEvent`` is the two-site
-reversible hop that ``HopEvents`` generates.
+A library holds every event's two end sites and local sites as arrays (or,
+for events made from unit-cell templates, the ``PeriodicEventLayout``), the
+endpoint state codes, and the event dependencies. ``events`` gives the events
+as ``HopEvent`` objects for Python models; compiled code reads the arrays.
 """
 
-from monty.serialization import dumpfn, loadfn
 import logging
-import numba as nb
-import numpy as np
 from collections.abc import Sequence
-from dataclasses import dataclass
 
-from kmcpy.event.periodic import (
-    EMPTY_CELLS,
-    EMPTY_INDEX,
-    EMPTY_UNITS,
-    PeriodicEventLayout,
-    dependency_csr,
-    fill_dependents,
-)
+import numba as nb  # noqa: F401  (numba logging below)
+import numpy as np
+from monty.serialization import dumpfn, loadfn
+
+from kmcpy.event.dependencies import dependency_csr, dependency_rows, fill_dependents_py
+from kmcpy.event.event import HopEvent
+from kmcpy.event.periodic import EMPTY_CELLS, EMPTY_INDEX, EMPTY_UNITS, PeriodicEventLayout
 
 
 def index_dtype(size: int) -> type:
     """``int32`` for indices ``0..size-1`` below 2**31, else ``int64``."""
     return np.int32 if size <= np.iinfo(np.int32).max else np.int64
 
+
 logger = logging.getLogger(__name__)
 
 logging.getLogger('numba').setLevel(logging.WARNING)
-
-
-class Event:
-    """Base class of events (experimental).
-
-    An event changes the sites in ``site_indices`` and its rate may also
-    depend on the sites in ``local_site_indices`` (compact active-site
-    indices). Events are reversible: the occupation decides the direction.
-    """
-
-    @property
-    def site_indices(self) -> tuple:
-        """The sites the event changes."""
-        raise NotImplementedError
-
-
-@dataclass
-class HopEvent(Event):
-    """A hop between two sites: one holds the mobile species, the other a vacancy.
-
-    Attributes:
-        mobile_site_indices (tuple): the two end sites (compact active-site
-            indices). Which one holds the mobile species depends on the
-            occupation, so the event can happen either way.
-        local_site_indices (tuple): the other sites around the hop whose
-            occupation its rate may depend on, in the order models read them.
-    """
-
-    mobile_site_indices: tuple
-    local_site_indices: tuple
-
-    @property
-    def site_indices(self) -> tuple:
-        return tuple(self.mobile_site_indices)
-
-    def as_dict(self):
-        return {
-            "mobile_site_indices": self.mobile_site_indices,
-            "local_site_indices": self.local_site_indices,
-        }
-
-    def to(self, filename: str):
-        logger.info("Saving: %s", filename)
-        dumpfn(self.as_dict(), filename, indent=4)
-
-    @classmethod
-    def from_file(cls, filename: str):
-        logger.info("Loading: %s", filename)
-        return cls.from_dict(loadfn(filename, cls=None))
-
-    @classmethod
-    def from_dict(cls, event_dict: dict):
-        """Create a hop from a dictionary (event files before 0.5 use ``mobile_ion_indices`` / ``local_env_indices``)."""
-        mobile = event_dict.get("mobile_site_indices", event_dict.get("mobile_ion_indices", ()))
-        local = event_dict.get("local_site_indices", event_dict.get("local_env_indices", ()))
-        return cls(tuple(mobile), tuple(local))
 
 
 class EventLibrary:
@@ -264,7 +202,7 @@ class EventLibrary:
         return self._events
 
     def set_hop_codes(self, hop_codes: np.ndarray) -> None:
-        """Endpoint state codes of every event, ``(n, 4)`` (see ``kmcpy.event.hop.HopStateLookup``)."""
+        """Endpoint state codes of every event, ``(n, 4)`` (see ``kmcpy.event.direction.HopStateLookup``)."""
         hop_codes = np.asarray(hop_codes)
         if hop_codes.dtype.kind not in "iu":
             hop_codes = hop_codes.astype(np.int64)
@@ -357,7 +295,7 @@ class EventLibrary:
             lengths = np.fromiter((len(sites) for sites in rate_sites), dtype=np.int64, count=n_events)
             uses = np.fromiter((int(site) for sites in rate_sites for site in sites), dtype=np.int64, count=int(lengths.sum()))
         n_sites = int(max(uses.max(initial=-1), mobile.max(initial=-1))) + 1
-        offsets, dependencies = _dependency_rows(
+        offsets, dependencies = dependency_rows(
             np.ascontiguousarray(mobile, dtype=np.int64),
             np.asarray(uses, dtype=np.int64),
             np.asarray(lengths, dtype=np.int64),
@@ -375,7 +313,7 @@ class EventLibrary:
         return self._dependencies is not None or self._dependency_templates is not None
 
     def dependency_source(self) -> tuple:
-        """Where the dependencies are read: ``kmcpy.event.periodic.fill_dependents`` arguments after ``event``.
+        """Where the dependencies are read: ``kmcpy.event.dependencies.fill_dependents`` arguments after ``event``.
 
         Generated with the default sites on first use if
         ``generate_event_dependencies`` has not run.
@@ -515,61 +453,3 @@ class EventList(Sequence):
         codes = self.library.hop_codes
         for index, event in self._made.items():
             event.hop_state_codes = tuple(codes[index].tolist())
-
-
-@nb.njit(cache=True)
-def fill_dependents_py(buffer, event, dependency_offsets, dependencies, template_offsets, templates, delta_index, neighbors):
-    """``fill_dependents`` as a compiled function callable from Python."""
-    return fill_dependents(buffer, event, dependency_offsets, dependencies, template_offsets, templates, delta_index, neighbors)
-
-
-@nb.njit(cache=True)
-def _dependency_rows(end_sites, uses, lengths, n_sites, index_type):
-    """Rows of ``generate_event_dependencies``: for each event, the sorted events using one of its end sites.
-
-    ``uses`` lists the sites each event's rate uses (``lengths[i]`` of them
-    for event ``i``, in event order). Returns ``(offsets, dependencies)``
-    with dependencies of the dtype of ``index_type``; ``offsets`` are
-    ``int64`` (``generate_event_dependencies`` narrows them).
-    """
-    n_events = len(lengths)
-    # Events using each site, in rising event order (a counting sort).
-    site_offsets = np.zeros(n_sites + 1, dtype=np.int64)
-    for site in uses:
-        site_offsets[site + 1] += 1
-    for site in range(n_sites):
-        site_offsets[site + 1] += site_offsets[site]
-    fill = site_offsets[:-1].copy()
-    users = np.empty(len(uses), dtype=index_type.dtype)
-    position = 0
-    for event in range(n_events):
-        for _ in range(lengths[event]):
-            site = uses[position]
-            users[fill[site]] = event
-            fill[site] += 1
-            position += 1
-    # Each row once without repeats (a stamp per event), then sorted.
-    stamp = np.full(n_events, -1, dtype=index_type.dtype)
-    offsets = np.zeros(n_events + 1, dtype=np.int64)
-    for event in range(n_events):
-        count = 0
-        for end in range(2):
-            site = end_sites[event, end]
-            for k in range(site_offsets[site], site_offsets[site + 1]):
-                if stamp[users[k]] != event:
-                    stamp[users[k]] = event
-                    count += 1
-        offsets[event + 1] = offsets[event] + count
-    dependencies = np.empty(offsets[n_events], dtype=index_type.dtype)
-    stamp[:] = -1
-    for event in range(n_events):
-        row = offsets[event]
-        for end in range(2):
-            site = end_sites[event, end]
-            for k in range(site_offsets[site], site_offsets[site + 1]):
-                if stamp[users[k]] != event:
-                    stamp[users[k]] = event
-                    dependencies[row] = users[k]
-                    row += 1
-        dependencies[offsets[event]:row].sort()
-    return offsets, dependencies

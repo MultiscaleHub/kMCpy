@@ -35,6 +35,7 @@ and model, event and initial-state files from before still load.
 | `initialize_state(simulation_state, event_lib, structure, config, ...)` | `initialize_state(state, event_library, settings)` |
 | `Event`, `mobile_ion_indices`, `local_env_indices` | `HopEvent`, `mobile_site_indices`, `local_site_indices` |
 | `EventLib` | `EventLibrary` |
+| `kmcpy.event.base`, `kmcpy.event.generators`, `kmcpy.event.hop` | `kmcpy.event.event` (`HopEvent`), `kmcpy.event.library` (`EventLibrary`), `kmcpy.event.hop_events` (`HopEvents`), `kmcpy.event.registry`, `kmcpy.event.direction` (or import from `kmcpy.event`) |
 | `EventGenerator().generate_events(structure_file=, local_env_cutoff_dict=, mobile_ion_identifiers=("Na1", "Na2"), ...)` | `HopEvents(cutoffs=, site="Na1").generate(lattice_structure)` |
 | `LocalClusterExpansion.fit_data(correlation_matrix, targets, ...)` | `fit_correlations(correlation_matrix, targets, ...)` |
 | `LocalClusterExpansion.fit(corr_fname=, ekra_fname=, ...)` | `LCEBarrierModel.fit(entries)` with `NEBEntry` objects, or `fit_correlations(...)` |
@@ -641,6 +642,14 @@ run instead of the last sample.
 
 ### Internal
 
+- `kmcpy.event` has one module per part: `event` (`Event`, `HopEvent`),
+  `library` (`EventLibrary`), `periodic` (`PeriodicEventLayout`),
+  `dependencies` (which events to update after an event; the compiled
+  `fill_dependents` moved here from `periodic`), `direction` (was `hop`:
+  state codes and `event_direction`), `hop_events` (was `generators`:
+  `HopEvents`) and `registry` (`register_event_generator`). Imports from
+  `kmcpy.event` are unchanged; event and result files do not record module
+  paths and load as before.
 - Removed unused code: `kmcpy.logo` (`get_logo()`, never called; the
   `__author__` fields are in `kmcpy/__init__.py`) and
   `ActiveSiteOrder.supercell_cells()`.

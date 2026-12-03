@@ -7,8 +7,9 @@ import pytest
 
 import kmcpy
 from kmcpy.cli.sample import SAMPLE_STRUCTURE_CIF
-from kmcpy.event import generators
-from kmcpy.event.base import EventLibrary, HopEvent
+from kmcpy.event import hop_events
+from kmcpy.event.event import HopEvent
+from kmcpy.event.library import EventLibrary
 from kmcpy.structure import Occupation
 from kmcpy.simulator.engine import KMCEngine
 
@@ -29,7 +30,7 @@ def nasicon(shape):
 def as_arrays(events, lattice, monkeypatch):
     """The events of ``events`` generated as arrays (no templates)."""
     with monkeypatch.context() as patch:
-        patch.setattr(generators, "_periodic_library", lambda *args, **kwargs: None)
+        patch.setattr(hop_events, "_periodic_library", lambda *args, **kwargs: None)
         return events.generate(lattice)
 
 

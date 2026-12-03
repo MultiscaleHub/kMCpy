@@ -40,7 +40,7 @@ from kmcpy.simulator.results import (
 )
 from kmcpy.simulator.transport import BLOCK_FIELDS, TransportSystem
 from kmcpy.event import event_direction
-from kmcpy.event.hop import INVALID_STATE
+from kmcpy.event.direction import INVALID_STATE
 from kmcpy.structure.sites import nearest_image_vectors
 
 if TYPE_CHECKING:

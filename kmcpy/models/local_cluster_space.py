@@ -871,7 +871,7 @@ def _canonical_decoration(decoration, automorphisms) -> tuple[int, ...]:
 
 def _as_event_library(events):
     """``events`` as an ``EventLibrary`` (a plain sequence of hop events is converted)."""
-    from kmcpy.event.base import EventLibrary
+    from kmcpy.event.library import EventLibrary
 
     if isinstance(events, EventLibrary):
         return events

@@ -472,7 +472,7 @@ def test_cluster_space_is_shared_and_separate_from_coefficients(lattice, model):
 
 @pytest.mark.unit
 def test_hop_events_take_a_site(lattice):
-    from kmcpy.event.generators import hop_target_labels
+    from kmcpy.event.hop_events import hop_target_labels
 
     supercell = lattice.make_supercell((2, 1, 1), in_place=False)
     assert hop_target_labels(lattice, "Na1", 4.0) == ["Na2"]

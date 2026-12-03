@@ -14,7 +14,7 @@ from __future__ import annotations
 import numba as nb
 import numpy as np
 
-from kmcpy.event.hop import DEFAULT_HOP_STATE_CODES
+from kmcpy.event.direction import DEFAULT_HOP_STATE_CODES
 from kmcpy.event.periodic import fill_event_sites
 from kmcpy.models.base import CompiledRates
 from kmcpy.models.lce_kernels import arrhenius_rate

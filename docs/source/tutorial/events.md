@@ -8,7 +8,7 @@ the supercell are fixed.
 
 ## Generate Events
 
-[`HopEvents`][kmcpy.event.generators.HopEvents] is the event slot of a
+[`HopEvents`][kmcpy.event.hop_events.HopEvents] is the event slot of a
 [`Simulation`](run_kmc.md). Usually it is passed as it is, and the events are
 generated when the simulation runs:
 
@@ -48,7 +48,7 @@ The local environment must match the model: an
 
 ## Save And Reuse An Event Library
 
-`generate` returns an [`EventLibrary`][kmcpy.event.base.EventLibrary]. Store
+`generate` returns an [`EventLibrary`][kmcpy.event.library.EventLibrary]. Store
 it when generation takes long (large cells) or to use the same events in
 several runs:
 

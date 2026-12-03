@@ -12,7 +12,7 @@ from kmcpy.io.files import load_raw_data
 from kmcpy.structure.occupation import Occupation
 
 if TYPE_CHECKING:
-    from kmcpy.event.base import Event
+    from kmcpy.event.event import Event
     from kmcpy.structure.lattice_structure import LatticeStructure
 
 

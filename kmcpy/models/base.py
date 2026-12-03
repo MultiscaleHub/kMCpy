@@ -9,7 +9,7 @@ import numpy as np
 from monty.json import MSONable
 from monty.serialization import dumpfn, loadfn
 
-from kmcpy.event.hop import event_direction
+from kmcpy.event.direction import event_direction
 from kmcpy.models.lce_kernels import arrhenius_rate
 from kmcpy.units import BOLTZMANN_CONSTANT_MEV_PER_K
 from kmcpy.models.registry import model_class_for_payload, model_class_for_type

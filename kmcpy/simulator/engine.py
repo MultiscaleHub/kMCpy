@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from kmcpy.callables import resolve_callable_reference
-from kmcpy.event.base import fill_dependents_py
-from kmcpy.event.hop import INVALID_STATE, HopStateLookup
+from kmcpy.event.dependencies import fill_dependents_py
+from kmcpy.event.direction import INVALID_STATE, HopStateLookup
 from kmcpy.models.base import RateModel
 from kmcpy.simulator.compiled_steps import CompiledSteps
 from kmcpy.simulator.property import PropertyPlan

@@ -1,4 +1,10 @@
-"""Fast endpoint-state helpers for KMC hops."""
+"""Which way a hop can go: endpoint state codes and ``event_direction``.
+
+A hop moves the mobile species from one end site to the other. Its four
+state codes (``HopStateLookup.hop_codes``) say which occupations of the two
+end sites allow it forwards or backwards; ``event_direction`` compares them
+with the current occupation (+1, -1, or 0 when the hop cannot happen).
+"""
 
 from __future__ import annotations
 

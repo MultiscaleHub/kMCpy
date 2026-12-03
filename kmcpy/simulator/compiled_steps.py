@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING
 import numba as nb
 import numpy as np
 
-from kmcpy.event.hop import DEFAULT_HOP_STATE_CODES
-from kmcpy.event.periodic import fill_dependents
+from kmcpy.event.direction import DEFAULT_HOP_STATE_CODES
+from kmcpy.event.dependencies import fill_dependents
 from kmcpy.models.base import CompiledRates
 from kmcpy.models.lce_kernels import lce_barrier_rates
 from kmcpy.models.rule_barrier_rates import rule_barrier_rates

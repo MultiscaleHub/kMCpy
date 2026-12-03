@@ -1,9 +1,9 @@
-"""Event generators: the ``events`` slot of a ``Simulation``.
+"""``HopEvents``: the hops of the mobile species, the usual ``events`` slot of a ``Simulation``.
 
 ``HopEvents`` makes the hops of the mobile species, site-centered
 (``site=``, or every mobile site) or hop-centered (``hop=``). Events are
 found in the unit cell and translated to the supercell. Other generators
-register with ``register_event_generator``.
+register with ``kmcpy.event.registry.register_event_generator``.
 """
 
 from __future__ import annotations
@@ -15,8 +15,9 @@ import numpy as np
 from pymatgen.util.coord import lattice_points_in_supercell
 from pymatgen.core import Structure
 
-from kmcpy.event.base import EventLibrary, index_dtype
+from kmcpy.event.library import EventLibrary, index_dtype
 from kmcpy.event.periodic import PeriodicEventLayout
+from kmcpy.event.registry import register_event_generator
 from kmcpy.structure.active_site_order import ActiveSiteOrder
 from kmcpy.structure.species import AllowedSpecies, species_label
 from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
@@ -105,32 +106,6 @@ def _periodic_library(lattice_structure, units, offsets, order=None) -> EventLib
     library = EventLibrary.from_periodic(PeriodicEventLayout(shape, units, offsets))
     library.set_index_metadata(order if order is not None else lattice_structure.active_site_order)
     return library
-
-
-# ``type`` names usable in input files for the events slot.
-EVENT_GENERATORS: dict[str, type] = {}
-
-
-def register_event_generator(name: str, *, replace: bool = False):
-    """Class decorator making an event generator available as ``events: {type: name}``.
-
-    The class needs ``generate(lattice_structure) -> EventLibrary`` and a
-    constructor (or ``from_dict``) that accepts the remaining input-file keys.
-    Registering a different class under an existing name raises
-    ``ValueError`` unless ``replace=True``.
-    """
-
-    def decorator(component: type) -> type:
-        existing = EVENT_GENERATORS.get(name)
-        if existing is not None and existing is not component and not replace:
-            raise ValueError(
-                f"Event generator type '{name}' is already registered to {existing!r}; "
-                "pass replace=True to override it."
-            )
-        EVENT_GENERATORS[name] = component
-        return component
-
-    return decorator
 
 
 @register_event_generator("hop")

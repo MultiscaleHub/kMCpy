@@ -3,7 +3,7 @@
 import pytest
 from pymatgen.core import DummySpecies, Lattice, Species, Structure
 
-from kmcpy.event.hop import HopStateLookup
+from kmcpy.event.direction import HopStateLookup
 from kmcpy.structure import AllowedSpecies
 from kmcpy.structure.active_site_order import ActiveSiteOrder
 from kmcpy.structure.lattice_structure import LatticeStructure

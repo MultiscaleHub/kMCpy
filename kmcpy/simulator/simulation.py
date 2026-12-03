@@ -64,7 +64,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, Sequence
 from pymatgen.core import Structure
 
 from kmcpy.event import EventLibrary
-from kmcpy.event.generators import EVENT_GENERATORS
+from kmcpy.event.registry import EVENT_GENERATORS
 from kmcpy.io.files import load_raw_data
 from kmcpy.models.base import Model, RateModel
 from kmcpy.models.registry import model_class_for_payload, model_class_for_type
