@@ -19,6 +19,9 @@ and fitting), ``kmcpy.simulator`` (``SimulationSettings``, ``Results``, ``Trajec
 import logging
 
 from ._version import __version__
+
+__author__ = "kMCpy Development Team"
+__author_email__ = "dengzeyu@gmail.com"
 from .io.neb.entry import NEBEntry
 from .models import LCEBarrierModel, RuleBarrierModel, RateModel
 from .models.registry import register_model
@@ -26,7 +29,6 @@ from .event import HopEvents
 from .simulator.results import Results
 from .simulator.simulation import Simulation
 from .structure.lattice_structure import LatticeStructure
-from .logo import __author__ as __author__, __author_email__ as __author_email__
 
 __all__ = [
     "__version__",

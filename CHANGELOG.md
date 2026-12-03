@@ -641,6 +641,9 @@ run instead of the last sample.
 
 ### Internal
 
+- Removed unused code: `kmcpy.logo` (`get_logo()`, never called; the
+  `__author__` fields are in `kmcpy/__init__.py`) and
+  `ActiveSiteOrder.supercell_cells()`.
 - Methods other modules or tests call are no longer private:
   `Simulation.resolved_events()`, `resolved_model()`, `initial_state()`,
   `input_record()` and `attachments` (used by the engine);

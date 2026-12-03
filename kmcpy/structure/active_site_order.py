@@ -369,21 +369,10 @@ class ActiveSiteOrder(MSONable):
         """
         cached = self.__dict__.get("_cached_supercell_sites")
         if cached is None:
-            lattice, frac_coords, unit_site, cells = kmc_supercell_sites(self._unit_cell(), self.supercell_shape)
+            lattice, frac_coords, unit_site, _ = kmc_supercell_sites(self._unit_cell(), self.supercell_shape)
             cached = (lattice, frac_coords, unit_site)
             object.__setattr__(self, "_cached_supercell_sites", cached)
-            object.__setattr__(self, "_cached_supercell_cells", cells)
         return cached
-
-    def supercell_cells(self) -> np.ndarray:
-        """The unit cell (a whole lattice vector, ``(n, 3)`` ints in ``[0, shape)``) of every supercell site.
-
-        In full-supercell order, like ``supercell_sites``; computed once.
-        """
-        if "_cached_supercell_cells" not in self.__dict__:
-            self.__dict__.pop("_cached_supercell_sites", None)  # recompute both
-            self.supercell_sites()
-        return self.__dict__["_cached_supercell_cells"]
 
     def active_site_vectors(self, site_pairs, check_unique: bool = False) -> np.ndarray:
         """Cartesian vectors (Angstrom) from the first to the second active site of each pair.

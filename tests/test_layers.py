@@ -16,7 +16,6 @@ PACKAGE = Path(__file__).resolve().parents[1] / "kmcpy"
 # Longest prefix wins.
 LAYERS = {
     "kmcpy._version": 0,
-    "kmcpy.logo": 0,
     "kmcpy.units": 0,
     "kmcpy.callables": 0,
     "kmcpy.io.files": 0,
