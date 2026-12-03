@@ -21,7 +21,6 @@ MODEL_CLASS_REGISTRY: dict[str, type | str] = {
     "lce": "kmcpy.models.local_cluster_expansion.LocalClusterExpansion",
     "local_cluster_expansion": "kmcpy.models.local_cluster_expansion.LocalClusterExpansion",
     "rule_barrier": "kmcpy.models.rule_barrier_model.RuleBarrierModel",
-    "site_network": "kmcpy.models.site_network_model.SiteNetworkModel",
     "external_delta_e": "kmcpy.models.external.delta_e.ExternalDeltaEModel",
     # Names before 0.5; files with them still load.
     "composite_lce": "kmcpy.models.lce_barrier_model.LCEBarrierModel",

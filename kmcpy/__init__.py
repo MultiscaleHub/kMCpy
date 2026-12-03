@@ -20,9 +20,9 @@ import logging
 
 from ._version import __version__
 from .io.neb.entry import NEBEntry
-from .models import LCEBarrierModel, RuleBarrierModel, RateModel, SiteNetworkModel
+from .models import LCEBarrierModel, RuleBarrierModel, RateModel
 from .models.registry import register_model
-from .event import HopEvents, NetworkEvents
+from .event import HopEvents
 from .simulator.results import Results
 from .simulator.simulation import Simulation
 from .structure.lattice_structure import LatticeStructure
@@ -34,9 +34,7 @@ __all__ = [
     "Simulation",
     "Results",
     "HopEvents",
-    "NetworkEvents",
     "RuleBarrierModel",
-    "SiteNetworkModel",
     "LCEBarrierModel",
     "NEBEntry",
     "RateModel",

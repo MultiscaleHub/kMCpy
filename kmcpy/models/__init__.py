@@ -1,7 +1,6 @@
 """Rate models.
 
-``RuleBarrierModel`` (direct barrier rules), ``SiteNetworkModel``
-(site and saddle-point energies, e.g. of an amorphous network), ``LCEBarrierModel`` (KRA and
+``RuleBarrierModel`` (direct barrier rules), ``LCEBarrierModel`` (KRA and
 site-energy cluster expansions, built and fitted from NEB entries), its parts
 ``LocalClusterExpansion`` (a ``LocalClusterSpace`` plus coefficients), and
 ``ExternalDeltaEModel``/``ExternalSiteMapping`` for energy changes from
@@ -15,7 +14,6 @@ from .basis import ChebyshevBasis
 from .local_cluster_space import LocalClusterSpace
 from .local_cluster_expansion import LocalClusterExpansion
 from .rule_barrier_model import BarrierRule, RuleBarrierModel
-from .site_network_model import SiteNetworkModel
 from .external import ExternalSiteMapping
 from .external import ExternalDeltaEModel, ExternalPropertyModel, MappedOccupationChange
 from .lce_barrier_model import LCEBarrierModel
@@ -30,7 +28,6 @@ __all__ = [
     "LocalClusterExpansion",
     "RuleBarrierModel",
     "BarrierRule",
-    "SiteNetworkModel",
     "MappedOccupationChange",
     "ExternalPropertyModel",
     "ExternalDeltaEModel",
