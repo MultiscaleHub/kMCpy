@@ -149,6 +149,23 @@ class CellAlignment:
             tol=ATOM_SITE_TOLERANCE if tol is None else tol,
         )
 
+    def site_displacements(self, structure: Structure, tol: float | None = None) -> tuple[np.ndarray, np.ndarray]:
+        """The site of each atom of ``structure`` and the atom's displacement from it.
+
+        Returns ``(site_indices, displacements)``: the index in
+        ``supercell_sites`` of each atom's site (as ``site_indices``) and an
+        ``(n_atoms, 3)`` array of Cartesian displacements in Angstrom in the
+        lattice's orientation. The displacement is measured in the
+        fractional coordinates of ``ideal_cell()`` (the nearest periodic
+        image), so a strained or turned cell adds none; what is left is the
+        relaxation of each atom away from its lattice site.
+        """
+        indices = self.site_indices(structure, tol)
+        site_frac, _ = self.supercell_sites
+        offset = structure.frac_coords - self.translation - site_frac[indices]
+        offset -= np.round(offset)
+        return indices, offset @ self.ideal_cell().matrix
+
     def ideal_structure(self, structure: Structure, tol: float | None = None) -> Structure:
         """``structure`` with every atom on its lattice site, in the lattice's orientation.
 

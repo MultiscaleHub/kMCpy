@@ -105,3 +105,21 @@ def test_one_alignment_reads_every_frame_of_a_cell(lattice):
         indices = alignment.site_indices(frame)
         assert len(set(indices.tolist())) == len(frame)
         assert matcher.fit(alignment.ideal_structure(frame), original)
+
+
+def test_site_displacements_are_the_relaxation_in_the_lattice_frame(lattice):
+    structure = _configuration(lattice, seed=2)
+    rng = np.random.default_rng(5)
+    moves = rng.normal(0, 0.15, (len(structure), 3))
+    relaxed = structure.copy()
+    for site, move in zip(relaxed, moves):
+        site.coords = site.coords + move
+    alignment = CellAlignment.find(lattice, relaxed)
+    indices, displacements = alignment.site_displacements(relaxed)
+    np.testing.assert_array_equal(indices, alignment.site_indices(relaxed))
+    # The alignment's translation takes up a uniform shift; the rest is each atom's move.
+    np.testing.assert_allclose(displacements - displacements.mean(axis=0), moves - moves.mean(axis=0), atol=1e-8)
+    # A uniformly strained cell adds no displacement.
+    strained = Structure(Lattice(relaxed.lattice.matrix * 1.03), relaxed.species, relaxed.frac_coords)
+    _, again = CellAlignment.find(lattice, strained).site_displacements(strained)
+    np.testing.assert_allclose(again - again.mean(axis=0), displacements - displacements.mean(axis=0), atol=1e-8)
