@@ -163,9 +163,13 @@ along the run.
 - Sample at the interval you need (`property_sampling_interval`, the
   intervals of attached properties): each sample ends a stretch of
   compiled steps.
-- `run_seeds` runs one seed after another. To use several cores, start one
-  process per seed (each with its own `random_seed` and output file) and
-  combine the files with `EnsembleResults.from_files`.
+- `run_seeds(seeds, n_jobs=8)` runs eight seeds at a time, each in its own
+  process; the runs are the same as one after another. Starting the
+  processes takes a few seconds, so it pays off for runs longer than that:
+  16 seeds of a 24x24x24 LCE run (11 s each) took 21 s with `n_jobs=16`
+  instead of 179 s. Memory grows with `n_jobs` (each process has its own
+  state, rates and tracker). On a cluster you can also start one job per
+  seed and combine the files with `EnsembleResults.from_files`.
 - Pass events as a generator (`HopEvents(...)`) or an event file rather
   than an `EventLibrary` object when you do not need the object: the
   result file then records the generator instead of the events. An

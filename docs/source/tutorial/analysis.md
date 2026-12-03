@@ -76,11 +76,13 @@ use it with `results.transport("name")` or `transport_estimator="name"`.
 ## Several Runs
 
 Independent runs give the most reliable errors. `Simulation.run_seeds`
-runs the same simulation once per seed (one after another) and returns an
-[`EnsembleResults`][kmcpy.simulator.ensemble.EnsembleResults]:
+runs the same simulation once per seed and returns an
+[`EnsembleResults`][kmcpy.simulator.ensemble.EnsembleResults]; with
+`n_jobs` it runs several seeds at a time in separate processes (`-1`: one
+per CPU core), with the same results:
 
 ```python
-ensemble = simulation.run_seeds(range(1, 9), output="runs")  # runs/kmc_seed1.h5, ...
+ensemble = simulation.run_seeds(range(1, 9), output="runs", n_jobs=8)  # runs/kmc_seed1.h5, ...
 print(ensemble.conductivity, "+/-", ensemble.conductivity_error)
 print(ensemble.transport("blocks"))   # the blocks of all runs pooled
 ensemble[0]                           # the Results of the first run

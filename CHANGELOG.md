@@ -373,6 +373,11 @@ run instead of the last sample.
   so `Simulation.from_dict(results.simulation)` runs the same simulation
   again; `Simulation.to("input.yaml")` writes a simulation (objects
   included) as an input file.
+- `Simulation.run_seeds(seeds, n_jobs=...)` runs several seeds at a time,
+  each in its own process (joblib), with the same runs as one after
+  another. The events and the model are prepared once and shared with the
+  processes. 16 seeds of a 24x24x24 NASICON LCE run take 21 s with
+  `n_jobs=16` instead of 179 s.
 - `kmcpy convert` converts old input files.
 
 ### Fixes

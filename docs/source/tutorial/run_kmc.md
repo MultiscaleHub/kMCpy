@@ -150,7 +150,7 @@ custom property during the run (see
 [Analyze Results](analysis.md#several-runs)):
 
 ```python
-ensemble = simulation.run_seeds([1, 2, 3], output="seeds")   # seeds/NASICON_298K_seed1.h5, ...
+ensemble = simulation.run_seeds([1, 2, 3], output="seeds", n_jobs=3)   # seeds/NASICON_298K_seed1.h5, ...
 print(ensemble.conductivity, "+/-", ensemble.conductivity_error)
 ```
 

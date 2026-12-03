@@ -86,3 +86,18 @@ def test_run_seeds_output_pattern_and_checks(lattice, tmp_path):
     hotter.transport_system = type(hotter.transport_system)(**{**hotter.transport_system.as_dict(), "temperature": 900.0})
     with pytest.raises(ValueError, match="different systems"):
         EnsembleResults([ensemble[0], hotter])
+
+
+@pytest.mark.integration
+def test_run_seeds_in_processes_gives_the_runs_of_one_process(lattice, tmp_path):
+    simulation = _simulation(lattice, kmc_passes=4)
+    serial = simulation.run_seeds([4, 2, 7], output=tmp_path / "serial")
+    parallel = simulation.run_seeds([4, 2, 7], output=tmp_path / "parallel", n_jobs=2)
+    assert parallel.seeds == [4, 2, 7] and simulation.settings.random_seed == 99
+    for mine, theirs in zip(parallel, serial):
+        assert mine.final_time == theirs.final_time and mine.final_step == theirs.final_step
+        assert mine.final_occupation == theirs.final_occupation
+        np.testing.assert_array_equal(mine.final_displacement, theirs.final_displacement)
+        assert mine.series.equals(theirs.series)
+    assert sorted(path.name for path in (tmp_path / "parallel").iterdir()) == ["kmc_seed2.h5", "kmc_seed4.h5", "kmc_seed7.h5"]
+    assert parallel.conductivity == serial.conductivity

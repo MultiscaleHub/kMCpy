@@ -209,7 +209,9 @@ class Simulation:
 
         return KMCEngine(self).run(output=output if output is not None else self.output)
 
-    def run_seeds(self, seeds: Sequence[int], output: str | Path | None = None) -> "EnsembleResults":
+    def run_seeds(
+        self, seeds: Sequence[int], output: str | Path | None = None, *, n_jobs: int | None = 1
+    ) -> "EnsembleResults":
         """Run the simulation once per seed and return an ``EnsembleResults``.
 
         ``seeds`` are the random seeds, one per run (the ``random_seed``
@@ -217,7 +219,16 @@ class Simulation:
         order or machine they run on. ``output`` is a folder, which gets one
         result file per run, ``<name>_seed<seed>.h5``, or a file name with
         ``{seed}`` in it (e.g. ``"runs/nasicon_{seed}.h5"``); ``None`` keeps the
-        results in memory. Runs one after another.
+        results in memory.
+
+        ``n_jobs`` runs that many seeds at a time, each in its own process
+        (``-1``: one per CPU core; default ``1``: one after another in this
+        process). The runs are the same either way. The events and the model
+        are prepared once here and shared with the processes; each process
+        holds its own state, rates and tracker, so memory grows with
+        ``n_jobs``. Attached properties run in the processes, so a function
+        that collects values in this process (not through its return value)
+        sees nothing.
         """
         from dataclasses import replace
 
@@ -230,14 +241,27 @@ class Simulation:
         if len(set(seeds)) != len(seeds):
             raise ValueError(f"Seeds must be different, got {seeds}")
         original = self.settings
-        results = []
-        try:
-            for seed in seeds:
-                self.settings = replace(original, random_seed=seed)
-                results.append(KMCEngine(self).run(output=_seed_output(output, original.name, seed)))
-        finally:
-            self.settings = original
-        return EnsembleResults(results)
+        outputs = [_seed_output(output, original.name, seed) for seed in seeds]
+        if n_jobs is None or n_jobs == 1 or len(seeds) == 1:
+            results = []
+            try:
+                for seed, path in zip(seeds, outputs):
+                    self.settings = replace(original, random_seed=seed)
+                    results.append(KMCEngine(self).run(output=path))
+            finally:
+                self.settings = original
+            return EnsembleResults(results)
+
+        from joblib import Parallel, delayed
+
+        # Resolve once, so the processes neither regenerate events nor reload the model.
+        self.resolved_events()
+        self.resolved_model()
+        # Large arrays reach the processes memory-mapped; "c" (copy on write) lets a run change its copy.
+        runs = Parallel(n_jobs=n_jobs, backend="loky", mmap_mode="c")(
+            delayed(_run_seed)(self, seed, path) for seed, path in zip(seeds, outputs)
+        )
+        return EnsembleResults(list(runs))
 
     # ----- the parts, resolved once -----------------------------------------
 
@@ -361,6 +385,16 @@ _FLAT_RUNTIME_FIELDS = {
     "rate_sum", "name", "property_sampling_interval", "property_sampling_time_interval",
     "builtin_property_enabled", "property_callbacks",
 }
+
+
+def _run_seed(simulation: "Simulation", seed: int, output) -> "Results":
+    """One run of ``Simulation.run_seeds`` in a worker process (``simulation`` is the process's copy)."""
+    from dataclasses import replace
+
+    from kmcpy.simulator.engine import KMCEngine
+
+    simulation.settings = replace(simulation.settings, random_seed=seed)
+    return KMCEngine(simulation).run(output=output)
 
 
 def _seed_output(output: str | Path | None, name: str, seed: int) -> Path | None:
