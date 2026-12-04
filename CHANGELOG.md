@@ -643,6 +643,13 @@ run instead of the last sample.
 
 ### Internal
 
+- One `kmcpy.registry.Registry` (a `dict` with `register`, `load` and
+  `name_of`) behind the model types (`MODEL_CLASS_REGISTRY`), the events
+  types (`EVENT_GENERATORS`, now with `"hop"` listed like the built-in
+  models) and the transport estimators (`TRANSPORT_ESTIMATORS`).
+  `register_model`, `register_event_generator` and
+  `register_transport_estimator` work as before; unknown names list the
+  available ones.
 - `kmcpy.models` is grouped by model: `lce/` (`basis`, `cluster_space`,
   `expansion`, `barrier_model`, `kernels`, `batch_rates`, `parameters`,
   `fitting/`), `rule/` (`model`, `kernel`) and `external/`; `base` and

@@ -2,8 +2,8 @@
 
 ``HopEvents`` makes the hops of the mobile species, site-centered
 (``site=``, or every mobile site) or hop-centered (``hop=``). Events are
-found in the unit cell and translated to the supercell. Other generators
-register with ``kmcpy.event.registry.register_event_generator``.
+found in the unit cell and translated to the supercell. It is the
+``"hop"`` events type of input files (``kmcpy.event.registry``).
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ from pymatgen.core import Structure
 
 from kmcpy.event.library import EventLibrary, index_dtype
 from kmcpy.event.periodic import PeriodicEventLayout
-from kmcpy.event.registry import register_event_generator
 from kmcpy.structure.active_site_order import ActiveSiteOrder
 from kmcpy.structure.species import AllowedSpecies, species_label
 from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
@@ -108,7 +107,6 @@ def _periodic_library(lattice_structure, units, offsets, order=None) -> EventLib
     return library
 
 
-@register_event_generator("hop")
 class HopEvents:
     """Event slot: hops of the mobile species to neighboring sites.
 

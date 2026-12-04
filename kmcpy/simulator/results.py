@@ -360,11 +360,7 @@ class Results:
         """
         name = estimator or self.settings.transport_estimator
         if name not in self._estimates:
-            try:
-                function = TRANSPORT_ESTIMATORS[name]
-            except KeyError:
-                raise ValueError(f"Unknown transport estimator {name!r}; choose from {sorted(TRANSPORT_ESTIMATORS)}") from None
-            self._estimates[name] = function(self)
+            self._estimates[name] = TRANSPORT_ESTIMATORS.load(name)(self)
         return self._estimates[name]
 
     @property

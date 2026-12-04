@@ -38,9 +38,11 @@ from __future__ import annotations
 
 import math
 from dataclasses import asdict, dataclass
-from typing import TYPE_CHECKING, Callable, Mapping
+from typing import TYPE_CHECKING, Mapping
 
 import numpy as np
+
+from kmcpy.registry import Registry
 
 from kmcpy.units import (
     ANGSTROM_SQUARED_TO_CM_SQUARED,
@@ -252,20 +254,9 @@ def _empty(estimator: str) -> TransportEstimate:
     return TransportEstimate(estimator=estimator, samples=0, **fields)
 
 
-TRANSPORT_ESTIMATORS: dict[str, Callable[["Results"], TransportEstimate]] = {
-    "blocks": block_estimate,
-    "start": start_estimate,
-}
+TRANSPORT_ESTIMATORS = Registry("transport estimator", {"blocks": block_estimate, "start": start_estimate})
 
 
 def register_transport_estimator(name: str, *, replace: bool = False):
     """Decorator registering ``function(results) -> TransportEstimate`` as estimator ``name``."""
-
-    def decorator(function):
-        existing = TRANSPORT_ESTIMATORS.get(name)
-        if existing is not None and existing is not function and not replace:
-            raise ValueError(f"Transport estimator {name!r} is already registered; pass replace=True to override it")
-        TRANSPORT_ESTIMATORS[name] = function
-        return function
-
-    return decorator
+    return TRANSPORT_ESTIMATORS.register(name, replace=replace)

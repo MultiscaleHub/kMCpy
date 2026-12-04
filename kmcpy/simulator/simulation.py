@@ -65,6 +65,7 @@ from pymatgen.core import Structure
 
 from kmcpy.event import EventLibrary
 from kmcpy.event.registry import EVENT_GENERATORS
+from kmcpy.registry import Registry
 from kmcpy.io.files import load_raw_data
 from kmcpy.models.base import Model, RateModel
 from kmcpy.models.registry import model_class_for_payload, model_class_for_type
@@ -537,8 +538,8 @@ def validate_simulation_input(data: Mapping[str, Any]) -> None:
         raise ValueError(f"Unknown lattice_structure keys: {unknown}. Expected {sorted(_LATTICE_STRUCTURE_KEYS)}")
 
     events = data.get("events")
-    if isinstance(events, Mapping) and "type" in events and events["type"] not in EVENT_GENERATORS:
-        raise ValueError(f"Unknown events type {events['type']!r}. Available: {sorted(EVENT_GENERATORS)}")
+    if isinstance(events, Mapping) and "type" in events:
+        EVENT_GENERATORS.load(events["type"])
     occupation = data["occupation"]
     if isinstance(occupation, Mapping) and occupation.get("type", "random") != "random":
         raise ValueError(f"Unknown occupation type {occupation['type']!r}; the only type is 'random'")
@@ -582,13 +583,6 @@ def lattice_structure_from_spec(spec: Mapping[str, Any], base: Path) -> LatticeS
     )
 
 
-def _registered_name(component: Any, registry: Mapping[str, type]) -> str | None:
-    for name, component_type in registry.items():
-        if type(component) is component_type:
-            return name
-    return None
-
-
 def _not_reloadable(component: Any) -> dict[str, Any]:
     return {"not_reloadable": repr(component)}
 
@@ -617,7 +611,7 @@ def _events_spec(events: Any) -> Any:
         return {"file": str(events)}
     if isinstance(events, EventLibrary):
         return {"@module": type(events).__module__, "@class": type(events).__name__, **events.as_dict()}
-    name = _registered_name(events, EVENT_GENERATORS)
+    name = EVENT_GENERATORS.name_of(type(events))
     if name is not None and callable(getattr(events, "as_dict", None)):
         return {"type": name, **events.as_dict()}
     return _not_reloadable(events)
@@ -659,7 +653,7 @@ def _require_reloadable(spec: Any, section: str) -> None:
         )
 
 
-def _component_from_spec(spec: Any, registry: Mapping[str, type], base: Path) -> Any:
+def _component_from_spec(spec: Any, registry: Registry | None, base: Path) -> Any:
     """A path (string or ``{file: ...}``), a ``{type: ..., **options}`` spec, or an embedded object."""
     _require_reloadable(spec, "events")
     if isinstance(spec, (str, Path)):
@@ -668,9 +662,9 @@ def _component_from_spec(spec: Any, registry: Mapping[str, type], base: Path) ->
         return _resolve_path(spec["file"], base)
     if isinstance(spec, Mapping) and "@class" in spec and spec["@class"] == "EventLibrary":
         return EventLibrary.from_dict({key: value for key, value in spec.items() if not key.startswith("@")})
-    if isinstance(spec, Mapping) and "type" in spec:
+    if registry is not None and isinstance(spec, Mapping) and "type" in spec:
         options = {key: value for key, value in spec.items() if key != "type"}
-        component = registry[spec["type"]]
+        component = registry.load(spec["type"])
         from_dict = getattr(component, "from_dict", None)
         return from_dict(options) if callable(from_dict) else component(**options)
     raise ValueError(f"Expected a file path, {{file: ...}}, or {{type: ...}}; got {spec!r}")
@@ -685,7 +679,7 @@ def _model_from_spec(spec: Any, base: Path) -> Any:
         return model_class_for_type(spec["type"]).from_dict(options)
     if isinstance(spec, Mapping) and "file" in spec:
         return Model.load(_resolve_path(spec["file"], base), model_type=spec.get("type"))
-    return _component_from_spec(spec, {}, base)
+    return _component_from_spec(spec, None, base)
 
 
 def _occupation_from_spec(spec: Any, base: Path) -> Any:

@@ -25,6 +25,7 @@ import pytest
     "kmcpy.cli.convert",
     "kmcpy.simulator.tracker",
     "kmcpy.units",
+    "kmcpy.registry",
 ])
 def test_module_imports(module_path):
     """Test that modules can be imported without circular import errors."""
