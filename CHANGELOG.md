@@ -644,6 +644,12 @@ run instead of the last sample.
 
 ### Internal
 
+- The series metrics (`compute_transport_properties`) use the formulas of
+  `kmcpy.simulator.transport` (`TransportSystem.coefficients`) instead of
+  a second copy, so the last sample of `series` is exactly the `"start"`
+  estimate of the same sums. Series values can differ from before in the
+  last digit (relative 1e-16, from the order of operations); the NASICON
+  regression reference is regenerated for that.
 - `SimulationState` moved from `kmcpy/structure/state.py` to
   `kmcpy/simulator/state.py`: it is the state of a run, not a structure.
   Models refer to it only in type hints.

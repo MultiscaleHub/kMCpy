@@ -102,3 +102,27 @@ def test_correlation_factor_is_a_ratio_of_sums_over_ions_with_their_own_hop_leng
     )
 
     assert np.isclose(metrics["correlation_factor"], 4.0 / 10.0)
+
+
+def test_series_metrics_use_the_transport_formulas():
+    from kmcpy.simulator.transport import TransportSystem
+
+    rng = np.random.default_rng(0)
+    displacement = rng.normal(size=(7, 3))
+    squared_hop_sum = rng.uniform(1.0, 5.0, size=7)
+    metrics = compute_transport_properties(
+        displacement,
+        squared_hop_sum,
+        sim_time=3e-9,
+        dimension=3,
+        n_mobile_ion_specie=7,
+        volume=500.0,
+        mobile_ion_charge=1.0,
+        temperature=600.0,
+    )
+    total = displacement.sum(axis=0)
+    expected = TransportSystem(n_ions=7, volume=500.0, charge=1.0, temperature=600.0).coefficients(
+        float(total @ total), float(np.sum(displacement**2)), float(squared_hop_sum.sum()), 3e-9
+    )
+    for name, value in expected.items():
+        assert metrics[name] == value, name

@@ -17,11 +17,7 @@ from typing import TYPE_CHECKING, Any, Callable, Mapping, Optional
 import numba as nb
 import numpy as np
 
-from kmcpy.units import (
-    ANGSTROM_SQUARED_TO_CM_SQUARED,
-    BOLTZMANN_CONSTANT_MEV_PER_K,
-    CONDUCTIVITY_MS_PER_CM_FACTOR,
-)
+from kmcpy.simulator.transport import TransportSystem
 
 if TYPE_CHECKING:
     from kmcpy.simulator.state import SimulationState
@@ -257,6 +253,10 @@ def compute_transport_properties(
 ) -> dict[str, float]:
     """Compute built-in transport properties from trajectory state.
 
+    The formulas are those of ``kmcpy.simulator.transport`` (through
+    ``TransportSystem.coefficients``), so the last sample of the series is
+    the ``"start"`` estimate of the same sums.
+
     ``displacement`` is the total displacement of each mobile ion and
     ``squared_hop_sum`` the sum of its squared hop lengths. The correlation
     factor is a ratio of sums over ions, sum |r_i|^2 / sum_i sum_k |d_ik|^2,
@@ -279,66 +279,19 @@ def compute_transport_properties(
         havens_ratio: dimensionless
         correlation_factor: dimensionless
     """
-    nan = float("nan")
-
-    displacement_norm_sq = np.linalg.norm(displacement, axis=1) ** 2
-    msd_internal = float(np.mean(displacement_norm_sq))
-
-    if sim_time > 0 and n_mobile_ion_specie > 0:
-        displacement_vector_tot = np.linalg.norm(np.sum(displacement, axis=0))
-        jump_diffusivity_internal = (
-            displacement_vector_tot**2
-            / (2 * dimension * sim_time * n_mobile_ion_specie)
-            * ANGSTROM_SQUARED_TO_CM_SQUARED
-        )
-        tracer_diffusivity_internal = (
-            msd_internal
-            / (2 * dimension * sim_time)
-            * ANGSTROM_SQUARED_TO_CM_SQUARED
-        )
-    else:
-        jump_diffusivity_internal = nan
-        tracer_diffusivity_internal = nan
-
-    conductivity_internal = nan
-    if np.isfinite(jump_diffusivity_internal):
-        n_carrier = n_mobile_ion_specie / volume
-        conductivity_internal = (
-            jump_diffusivity_internal
-            * n_carrier
-            * mobile_ion_charge**2
-            / (BOLTZMANN_CONSTANT_MEV_PER_K * temperature)
-            * CONDUCTIVITY_MS_PER_CM_FACTOR
-        )
-
-    havens_ratio_internal = nan
-    if (
-        np.isfinite(jump_diffusivity_internal)
-        and np.isfinite(tracer_diffusivity_internal)
-        and jump_diffusivity_internal != 0
-    ):
-        havens_ratio_internal = tracer_diffusivity_internal / jump_diffusivity_internal
-
-    total_squared_hops = float(np.sum(squared_hop_sum))
-    correlation_factor_internal = (
-        float(np.sum(displacement_norm_sq)) / total_squared_hops if total_squared_hops > 0 else nan
+    system = TransportSystem(
+        n_ions=n_mobile_ion_specie,
+        volume=volume,
+        charge=mobile_ion_charge,
+        temperature=temperature,
+        dimension=dimension,
     )
-
-    return {
-        "msd": msd_internal if _is_enabled(enabled, "msd") else nan,
-        "jump_diffusivity": (
-            jump_diffusivity_internal if _is_enabled(enabled, "jump_diffusivity") else nan
-        ),
-        "tracer_diffusivity": (
-            tracer_diffusivity_internal if _is_enabled(enabled, "tracer_diffusivity") else nan
-        ),
-        "conductivity": (
-            conductivity_internal if _is_enabled(enabled, "conductivity") else nan
-        ),
-        "havens_ratio": (
-            havens_ratio_internal if _is_enabled(enabled, "havens_ratio") else nan
-        ),
-        "correlation_factor": (
-            correlation_factor_internal if _is_enabled(enabled, "correlation_factor") else nan
-        ),
-    }
+    squared = np.sum(displacement * displacement, axis=1)
+    squared_displacement_sum = float(np.sum(squared))
+    total = np.sum(displacement, axis=0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        metrics = {"msd": float(np.mean(squared)) if len(squared) else math.nan}
+        metrics.update(
+            system.coefficients(float(total @ total), squared_displacement_sum, float(np.sum(squared_hop_sum)), sim_time)
+        )
+    return {name: float(value) if _is_enabled(enabled, name) else math.nan for name, value in metrics.items()}
