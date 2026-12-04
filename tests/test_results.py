@@ -1,6 +1,5 @@
 """Results, the HDF5 result file, trajectories, settings and old input files."""
 
-import warnings
 from pathlib import Path
 
 import h5py
@@ -13,7 +12,8 @@ from kmcpy.cli.main import main as kmcpy_main
 from kmcpy.io.files import load_raw_data
 from kmcpy.simulator import SimulationSettings
 from kmcpy.simulator.result_file import RESULTS_FILETYPE, RESULTS_FORMAT_VERSION
-from kmcpy.simulator.input_file import upgrade_input
+from kmcpy.cli.convert import upgrade_input
+from kmcpy.simulator.input_file import INPUT_FORMAT_VERSION
 from kmcpy.simulator.tracker import CallbackExecutionError
 from kmcpy.structure import Occupation
 
@@ -318,6 +318,7 @@ def test_upgrade_input_converts_old_inputs():
         builtin_property_enabled={"havens_ratio": False},
     )
     expected = {
+        "format_version": INPUT_FORMAT_VERSION,
         "lattice_structure": {
             "structure": "nasicon.cif", "site_mapping": {"Na": ["Na", "X"]},
             "supercell_shape": [2, 1, 1], "primitive": True,
@@ -334,8 +335,8 @@ def test_upgrade_input_converts_old_inputs():
         },
     }
     for data in (flat, {"kmc": {"type": "lce", "lce": flat}}):
-        with pytest.warns(UserWarning, match="Converted a kMCpy 0.3/0.4 input"):
-            assert upgrade_input(data) == expected
+        converted, notes = upgrade_input(data)
+        assert converted == expected and "flat Configuration fields -> sections" in notes
 
     sections = {
         "lattice_structure": {"structure": "x.cif", "basis_type": "chebyshev"},
@@ -343,14 +344,17 @@ def test_upgrade_input_converts_old_inputs():
         "state": "state.json",
         "run": {"temperature": 300, "output_dir": "results", "name": "a"},
     }
-    with pytest.warns(UserWarning, match="state: -> occupation:"):
-        upgraded = upgrade_input(sections)
+    upgraded, notes = upgrade_input(sections)
+    assert "state: -> occupation:" in notes
     assert upgraded["occupation"] == "state.json" and "state" not in upgraded
     assert upgraded["lattice_structure"] == {"structure": "x.cif"}
     assert upgraded["run"] == {"temperature": 300, "output": str(Path("results") / "a.h5"), "name": "a"}
 
-    current = upgrade_input(upgraded)
-    assert current == upgraded
+    assert upgrade_input(upgraded) == (upgraded, [])
+    with pytest.raises(ValueError, match="format_version 99"):
+        kmcpy.Simulation.from_dict({**upgraded, "format_version": 99})
+    with pytest.raises(ValueError, match="kmcpy convert"):
+        kmcpy.Simulation.from_dict(sections)
     with pytest.raises(ValueError, match="Unknown input fields"):
         upgrade_input({"temperatur": 300})
 
@@ -368,9 +372,7 @@ def test_convert_command_writes_a_current_input(tmp_path):
             "temperature": 400.0, "name": "conv"}, old)
     assert kmcpy_main(["convert", str(old), "-o", str(tmp_path / "new.yaml")]) == 0
     converted = load_raw_data(tmp_path / "new.yaml")
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        assert upgrade_input(converted) == converted
+    assert upgrade_input(converted) == (converted, [])
     assert converted["occupation"] == "s.json" and converted["run"]["output"] == "conv.h5"
     with pytest.raises(FileExistsError):
         kmcpy_main(["convert", str(old), "-o", str(tmp_path / "new.yaml")])

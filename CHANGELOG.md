@@ -12,8 +12,8 @@ combined.
 ### Migrating from 0.4
 
 The common changes; the entries below give the details. Input files of 0.3
-and 0.4 are converted when read (`kmcpy convert` writes the converted file),
-and model, event and initial-state files from before still load.
+and 0.4 do not load: `kmcpy convert` converts them. Model, event and
+initial-state files from before still load.
 
 | 0.4 | 0.5 |
 |---|---|
@@ -82,8 +82,9 @@ run instead of the last sample.
   `kmcpy init` writes only the sectioned template; `--format configuration`
   is removed.
 - kMCpy 0.3/0.4 input files (flat `Configuration` files, `state:` and
-  `output_dir`) are converted when they are read, with a warning;
-  `kmcpy convert old.yaml -o input.yaml` writes the converted file.
+  `output_dir`) do not load; `kmcpy convert old.yaml -o input.yaml`
+  converts them. Input files carry `format_version: 1` (optional in
+  hand-written files; a newer version raises).
 - `h5py` is a new dependency.
 - `State` is now `SimulationState` and holds an `Occupation`:
   `state.occupation.counts()`, `state.occupation.as_structure()`.
@@ -681,8 +682,8 @@ run instead of the last sample.
   `Trajectory`. `kmcpy.simulator.Results` and `kmcpy.simulator.Trajectory`
   are unchanged; result files are the same.
 - Input-file code moved out of `kmcpy/simulator/simulation.py` into
-  `kmcpy/simulator/input_file.py`: the sections, `validate_simulation_input`,
-  `upgrade_input` (0.3/0.4 inputs) and the `*_spec` / `*_from_spec`
+  `kmcpy/simulator/input_file.py`: the sections, `validate_simulation_input`
+  and the `*_spec` / `*_from_spec`
   functions that write and read each section. `simulation.py` keeps
   `Simulation`, `run_seeds` and the resolution of the slots.
 - One `kmcpy.registry.Registry` (a `dict` with `register`, `load` and

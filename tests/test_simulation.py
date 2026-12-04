@@ -9,6 +9,7 @@ import pytest
 from monty.serialization import dumpfn
 
 import kmcpy
+from kmcpy.cli.convert import upgrade_input
 from kmcpy.event import EventLibrary, HopEvent
 from kmcpy.structure import Occupation
 from kmcpy.cli.main import main as kmcpy_main
@@ -66,7 +67,7 @@ def test_simulation_matches_a_kmcpy_0_4_input(supercell, tmp_path):
     results = simulation.run(output=tmp_path / "simulation.h5")
     assert (tmp_path / "simulation.h5").exists()
 
-    # The same run as a flat kMCpy 0.4 Configuration file, converted on reading.
+    # The same run as a flat kMCpy 0.4 Configuration file: `kmcpy convert` converts it.
     legacy = dict(
         structure_file=str(CIF),
         model_file=str(FILES / "input" / "model.json"),
@@ -78,8 +79,9 @@ def test_simulation_matches_a_kmcpy_0_4_input(supercell, tmp_path):
         **RUN_SETTINGS,
         **DERIVED_SETTINGS,
     )
-    with pytest.warns(UserWarning, match="Converted a kMCpy 0.3/0.4 input"):
-        converted = kmcpy.Simulation.from_dict(legacy)
+    with pytest.raises(ValueError, match="kmcpy convert"):
+        kmcpy.Simulation.from_dict(legacy)
+    converted = kmcpy.Simulation.from_dict(upgrade_input(legacy)[0])
     assert converted.settings.mobile_species == "Na" and converted.settings.mobile_charge == 1.0
     # The 0.4 hop length is dropped: both runs take each hop's length from the structure.
     reference = converted.run()

@@ -51,8 +51,7 @@ The same simulation as a YAML input file (``Simulation.from_file``,
     run: {temperature: 298.0, kmc_passes: 1000, random_seed: 1, output: nasicon.h5}
 
 Input files of kMCpy 0.3 and 0.4 (flat ``Configuration`` files and
-``state:`` sections) are converted when they are read (``upgrade_input``;
-``kmcpy convert`` writes the converted file).
+``state:`` sections) do not load; ``kmcpy convert`` converts them.
 """
 
 from __future__ import annotations
@@ -67,6 +66,7 @@ from kmcpy.io.files import load_raw_data
 from kmcpy.models.base import Model, RateModel
 from kmcpy.simulator.property import PropertySpec
 from kmcpy.simulator.input_file import (
+    INPUT_FORMAT_VERSION,
     event_library_record,
     events_from_spec,
     events_spec,
@@ -77,7 +77,6 @@ from kmcpy.simulator.input_file import (
     occupation_from_spec,
     occupation_spec,
     resolve_path,
-    upgrade_input,
     validate_simulation_input,
 )
 from kmcpy.simulator.settings import SETTING_NAMES, SimulationSettings
@@ -331,6 +330,7 @@ class Simulation:
         return {
             "@module": type(self).__module__,
             "@class": type(self).__name__,
+            "format_version": INPUT_FORMAT_VERSION,
             "lattice_structure": lattice_structure_spec(self.lattice_structure),
             "events": events,
             "model": model_spec(self.model),
@@ -352,7 +352,7 @@ class Simulation:
         """Load an input file (YAML/JSON) with ``lattice_structure``/``events``/... sections.
 
         Relative paths are resolved from the file's folder. kMCpy 0.3/0.4
-        input files are converted (``upgrade_input``).
+        input files do not load; ``kmcpy convert`` converts them.
         """
         path = Path(filename)
         return cls.from_dict(load_raw_data(path), base_dir=path.parent)
@@ -360,7 +360,6 @@ class Simulation:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any], base_dir: str | Path = ".") -> "Simulation":
         """Build from input-file sections; relative paths are resolved from ``base_dir``."""
-        data = upgrade_input(data)
         validate_simulation_input(data)
         base = Path(base_dir)
         lattice_structure = lattice_structure_from_spec(data["lattice_structure"], base)
@@ -450,5 +449,4 @@ def _resolve_occupation(occupation: Any, lattice_structure: LatticeStructure) ->
 
 __all__ = [
     "Simulation",
-    "upgrade_input",
 ]

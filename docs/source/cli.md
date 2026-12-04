@@ -78,8 +78,8 @@ read it with `kmcpy.Results.from_file` (see
 ## Convert Old Input Files
 
 Input files of kMCpy 0.3 and 0.4 (flat `Configuration` fields, or sections
-with `state:` / `output_dir`) are converted when read, with a warning that
-lists the changes. `kmcpy convert` writes the converted file:
+with `state:` / `output_dir`) do not load. `kmcpy convert` converts them and
+lists the changes:
 
 ```shell
 kmcpy convert old_input.yaml --output input.yaml

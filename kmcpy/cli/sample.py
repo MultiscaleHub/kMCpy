@@ -16,6 +16,7 @@ from typing import Sequence
 from monty.serialization import dumpfn
 
 from kmcpy.models import RuleBarrierModel
+from kmcpy.simulator.input_file import INPUT_FORMAT_VERSION
 
 
 DEFAULT_SAMPLE_CONFIG_FILENAME = "input.yaml"
@@ -76,6 +77,7 @@ def sample_simulation_input(
     ``event_file`` names an event file.
     """
     return {
+        "format_version": INPUT_FORMAT_VERSION,
         "lattice_structure": {
             "structure": structure_file,
             "site_mapping": {"Li": ["Li", "X"]},

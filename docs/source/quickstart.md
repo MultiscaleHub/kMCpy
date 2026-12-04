@@ -86,8 +86,8 @@ results = simulation.run()
 ```
 
 `simulation.to("input.yaml")` writes a simulation built in Python as such a
-file. Input files of kMCpy 0.3 and 0.4 are converted when read (with a
-warning); `kmcpy convert` writes the converted file.
+file. Input files of kMCpy 0.3 and 0.4 do not load; `kmcpy convert`
+converts them.
 
 ## Run From The Command Line
 

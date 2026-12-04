@@ -30,6 +30,8 @@ def build_simulation_template() -> str:
         #
         # Python: kmcpy.Simulation.from_file("input_template.yaml").run()
 
+        format_version: 1
+
         lattice_structure:
           # CIF with every site that can be occupied. Partial occupancies
           # define what a site may hold (Li: 0.5 -> Li or vacancy).

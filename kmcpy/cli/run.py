@@ -12,8 +12,8 @@ Workflow:
   kmcpy run --input input.yaml
 
 The input file has lattice_structure/events/model/occupation/run sections.
-kMCpy 0.3/0.4 input files are converted when read; `kmcpy convert` writes
-the converted file.
+kMCpy 0.3/0.4 input files must be converted first:
+  kmcpy convert old.yaml --output input.yaml
 """
 
 

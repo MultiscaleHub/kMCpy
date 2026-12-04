@@ -223,8 +223,7 @@ kmcpy run --input input.yaml
 
 `kmcpy init --output input.yaml` writes a commented template, and
 `kmcpy sample all` a small toy simulation that runs as it is; see
-[Command Line Interface](../cli.md). Input files of kMCpy 0.3 and 0.4 are
-converted when read (with a warning); `kmcpy convert` writes the converted
-file.
+[Command Line Interface](../cli.md). Input files of kMCpy 0.3 and 0.4 do
+not load; `kmcpy convert` converts them.
 
 Next: [Record Outputs](tracker_outputs.md).
