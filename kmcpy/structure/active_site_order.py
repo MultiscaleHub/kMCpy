@@ -24,7 +24,6 @@ from kmcpy.structure.species import AllowedSpecies, species_label
 
 
 ACTIVE_SITE_ORDER_FORMAT = "kmcpy.active_site_order.v2"
-LEGACY_ACTIVE_SITE_ORDER_FORMAT = "kmcpy.active_site_order.v1"
 # The fields that determine every active-site index (hashed into the fingerprint).
 FINGERPRINT_FIELDS = (
     "primitive_site_count",
@@ -67,8 +66,6 @@ class ActiveSiteOrder(MSONable):
     template_structure: Structure | None = field(default=None, repr=False, compare=False)
     unit_lattice: tuple[tuple[float, float, float], ...] | None = field(default=None, repr=False, compare=False)
     unit_frac_coords: tuple[tuple[float, float, float], ...] | None = field(default=None, repr=False, compare=False)
-    # Per-site metadata of a payload written before 0.5 (format v1), for comparisons.
-    legacy: Mapping[str, Any] | None = field(default=None, repr=False, compare=False)
 
     @classmethod
     def from_lattice_structure(
@@ -124,10 +121,13 @@ class ActiveSiteOrder(MSONable):
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "ActiveSiteOrder":
-        """Restore serialized active-site order metadata (format v2, or v1 from before 0.5)."""
+        """Restore serialized active-site order metadata."""
         file_format = data.get("format")
-        if file_format not in (ACTIVE_SITE_ORDER_FORMAT, LEGACY_ACTIVE_SITE_ORDER_FORMAT):
-            raise ValueError(f"Unsupported active-site order format: {file_format}")
+        if file_format != ACTIVE_SITE_ORDER_FORMAT:
+            raise ValueError(
+                f"Unsupported active-site order format {file_format!r} (expected {ACTIVE_SITE_ORDER_FORMAT!r}; "
+                "files written before kMCpy 0.5 do not load)"
+            )
         shape = tuple(int(value) for value in data["supercell_shape"])
         fields = dict(
             primitive_site_count=int(data["primitive_site_count"]),
@@ -140,16 +140,7 @@ class ActiveSiteOrder(MSONable):
             unit_lattice=_optional_rows(data.get("unit_lattice")),
             unit_frac_coords=_optional_rows(data.get("unit_frac_coords")),
         )
-        if file_format == LEGACY_ACTIVE_SITE_ORDER_FORMAT:
-            fields["legacy"] = {
-                key: data.get(key)
-                for key in ("fingerprint", "active_to_original", "supercell_lattice", "active_site_frac_coords")
-            }
-        order = cls._create(**fields)
-        if order.legacy is not None and order.legacy["active_to_original"] is not None:
-            if list(order.legacy["active_to_original"]) != order.active_to_original.tolist():
-                raise ValueError("Active-site order metadata from before 0.5 does not use kMCpy's site order")
-        return order
+        return cls._create(**fields)
 
     @cached_property
     def n_cells(self) -> int:
@@ -219,27 +210,6 @@ class ActiveSiteOrder(MSONable):
             frac[first:first + len(part)] = kmc_supercell_frac_coords(unit_cell, self.supercell_shape, part)
         return frac
 
-    @cached_property
-    def legacy_fingerprint(self) -> str:
-        """The fingerprint kMCpy wrote before 0.5 (a hash of every per-site index; computed on request)."""
-        return _fingerprint(
-            {
-                "format": LEGACY_ACTIVE_SITE_ORDER_FORMAT,
-                "primitive_site_count": self.primitive_site_count,
-                "original_site_count": self.original_site_count,
-                "primitive_active_indices": self.primitive_active_indices,
-                "active_to_original": self.active_to_original.tolist(),
-                "active_to_primitive": self.active_to_primitive.tolist(),
-                "supercell_shape": self.supercell_shape,
-                "species_by_primitive_site": self.species_by_primitive_site,
-                "allowed_species_by_primitive_site": self.allowed_species_by_primitive_site,
-            }
-        )
-
-    def matches_fingerprint(self, fingerprint: str) -> bool:
-        """Whether ``fingerprint`` identifies this order (the fingerprint from before 0.5 too)."""
-        return fingerprint == self.fingerprint or fingerprint == self.legacy_fingerprint
-
     def as_dict(self) -> dict[str, Any]:
         """Serialize active-site order metadata (no per-site data, no structure)."""
         payload = {
@@ -281,28 +251,14 @@ class ActiveSiteOrder(MSONable):
 
     @property
     def has_geometry(self) -> bool:
-        legacy = self.legacy or {}
-        return (self.unit_lattice is not None and self.unit_frac_coords is not None) or (
-            legacy.get("supercell_lattice") is not None and legacy.get("active_site_frac_coords") is not None
-        )
+        return self.unit_lattice is not None and self.unit_frac_coords is not None
 
     def _geometry_mismatch(self, other: "ActiveSiteOrder", tol: float = GEOMETRY_TOLERANCE) -> str | None:
         """Describe the first lattice or site-position difference above ``tol`` (Angstrom)."""
-        first, second = self, other
-        if (first.unit_lattice is None) != (second.unit_lattice is None):
-            # One side is per-site metadata from before 0.5: compare per site.
-            pairs = [first._per_site_geometry(), second._per_site_geometry()]
-            label = "active site"
-        elif first.unit_lattice is None:
-            pairs = [first._per_site_geometry(), second._per_site_geometry()]
-            label = "active site"
-        else:
-            pairs = [
-                (np.asarray(order.unit_lattice, dtype=float), np.asarray(order.unit_frac_coords, dtype=float))
-                for order in (first, second)
-            ]
-            label = "unit-cell site"
-        (lattice, frac), (other_lattice, other_frac) = pairs
+        lattice, frac, other_lattice, other_frac = (
+            np.asarray(value, dtype=float)
+            for value in (self.unit_lattice, self.unit_frac_coords, other.unit_lattice, other.unit_frac_coords)
+        )
         lattice_difference = np.max(np.abs(lattice - other_lattice))
         if lattice_difference > tol:
             return f"lattice differs by {lattice_difference:.3g} Angstrom"
@@ -313,15 +269,8 @@ class ActiveSiteOrder(MSONable):
         distances = np.linalg.norm(delta @ lattice, axis=1)
         worst = int(np.argmax(distances)) if len(distances) else 0
         if len(distances) and distances[worst] > tol:
-            return f"{label} {worst} is {distances[worst]:.3g} Angstrom away"
+            return f"unit-cell site {worst} is {distances[worst]:.3g} Angstrom away"
         return None
-
-    def _per_site_geometry(self) -> tuple[np.ndarray, np.ndarray]:
-        """Supercell lattice and active-site fractional coordinates."""
-        legacy = self.legacy or {}
-        if legacy.get("supercell_lattice") is not None:
-            return np.asarray(legacy["supercell_lattice"], dtype=float), np.asarray(legacy["active_site_frac_coords"], dtype=float)
-        return self.supercell_lattice, self.active_site_frac_coords
 
     def validate_active_indices(self, indices: Sequence[int], field_name: str = "indices") -> None:
         """Validate compact active-site indices."""

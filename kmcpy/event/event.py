@@ -68,7 +68,5 @@ class HopEvent(Event):
 
     @classmethod
     def from_dict(cls, event_dict: dict):
-        """Create a hop from a dictionary (event files before 0.5 use ``mobile_ion_indices`` / ``local_env_indices``)."""
-        mobile = event_dict.get("mobile_site_indices", event_dict.get("mobile_ion_indices", ()))
-        local = event_dict.get("local_site_indices", event_dict.get("local_env_indices", ()))
-        return cls(tuple(mobile), tuple(local))
+        """Create a hop from ``as_dict`` output."""
+        return cls(tuple(event_dict["mobile_site_indices"]), tuple(event_dict["local_site_indices"]))

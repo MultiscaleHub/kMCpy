@@ -108,8 +108,7 @@ class TestNASICONbulk(unittest.TestCase):
 
         from kmcpy.event import EventLibrary
 
-        # The fixture is a pre-0.5 event file (a list of event dictionaries):
-        # it loads, and has the same events (0.5 orders them by cell) and metadata.
+        # The fixture has the same events (generated ones are ordered by cell) and metadata.
         expected = EventLibrary.from_file(f"{file_path}/input/events.json")
         generated = EventLibrary.from_file(str(self.tmp_path / "events.json"))
 
@@ -119,7 +118,6 @@ class TestNASICONbulk(unittest.TestCase):
         assert rows(generated) == rows(expected)
         n_cells = 2
         assert np.all(np.diff(generated.mobile_site_indices[:, 0] % n_cells) >= 0)
-        # The fixture's metadata is the per-site format from before 0.5 (v1): same order.
         from kmcpy.structure.active_site_order import ActiveSiteOrder
 
         self.assertEqual(ActiveSiteOrder.from_dict(generated.index_metadata), ActiveSiteOrder.from_dict(expected.index_metadata))

@@ -12,9 +12,9 @@ combined.
 ### Migrating from 0.4
 
 The common changes; the entries below give the details. Input files of 0.3
-and 0.4 do not load: `kmcpy convert` converts them. Model files from
-before 0.5 do not load either (rebuild and refit the model); event and
-initial-state files from before still load.
+and 0.4 do not load: `kmcpy convert` converts them. Model and event
+files from before 0.5 do not load either (rebuild and refit the model,
+generate the events again); initial-state files still load.
 
 | 0.4 | 0.5 |
 |---|---|
@@ -91,6 +91,9 @@ run instead of the last sample.
   payload}`, the old model types `composite_lce` / `local_barrier` /
   `site_energy`, old class names and payload keys, old rule spellings,
   `fitting_results.json` tables) raise; rebuild and refit those models.
+  Event files (`EventLibrary.to`) have the header `filetype: kmcpy.events`,
+  `format_version: 1`; event lists with `mobile_ion_indices` /
+  `local_env_indices` and v1 active-site metadata raise.
   Unknown keys in `LCEBarrierModel`, `LocalClusterExpansion` and rule
   payloads raise instead of being ignored. `Model.load(..., model_type=)`
   and the input-file form `model: {file: ..., type: ...}` are removed.
@@ -171,8 +174,8 @@ run instead of the last sample.
   and `local_site_indices` (were `mobile_ion_indices` and
   `local_env_indices`), also in `LocalBarrierModel` exact rules,
   `endpoint_pairs(mobile_site_indices=...)` and endpoint-pair metadata.
-  Event files and rule files with the old names still load; new files use
-  the new names.
+  Event and rule files with the old names do not load (see the file
+  formats entry above).
 - `atommatch` (0.3.1 or later) is now a required dependency (it was the
   optional `kmcpy[atommatch]` extra), and `LocalClusterSpace.check_cell` is removed.
 - Unused helpers in `kmcpy.structure.sites` are removed:
@@ -270,8 +273,7 @@ run instead of the last sample.
   `add_event`. Removed: `site_to_events`, `get_events_involving_site`,
   `event_dependencies` (use `get_dependent_events` / `dependency_arrays`),
   `clear_event_dependencies`, `get_event_dependencies_info`; assigning
-  `events`. Event files store the arrays and no dependencies; event files
-  from before (a list of events) still load.
+  `events`. Event files store the arrays and no dependencies.
 - `ActiveSiteOrder` stores only the unit-cell inputs (active unit-cell
   sites, species, allowed species, supercell shape, unit-cell geometry);
   `active_to_original`, `active_to_primitive`, `fixed_original_indices`,
@@ -279,9 +281,7 @@ run instead of the last sample.
   when first used, and `original_site_count` / `active_site_count` are
   properties. The fingerprint hashes the inputs (format
   `kmcpy.active_site_order.v2`), so metadata no longer grows with the cell.
-  Metadata, event files, initial states and external-model files from before
-  (v1, per-site lists) still load and match:
-  `ActiveSiteOrder.matches_fingerprint` also accepts the old fingerprint.
+  Metadata in the per-site v1 format (before 0.5) does not load.
 - `Occupation.values` (and so `SimulationState.occupations`) is a NumPy
   `int8` array instead of a list (`int16` for sites with more than 127
   states). Compare with `.tolist()` or `np.array_equal`; a callback that

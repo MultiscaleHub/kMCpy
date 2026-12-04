@@ -1,6 +1,8 @@
 #!/usr/bin/env python
 """Integration tests for the EventLibrary API."""
 
+from pathlib import Path
+
 import pytest
 
 
@@ -72,25 +74,18 @@ def test_eventlib_bundled_format():
         os.unlink(bundled_file)
 
 
-def test_eventlib_legacy_format():
-    """Test EventLibrary can still load legacy list-format event files."""
-    import tempfile
-    import os
+def test_event_files_need_the_current_header(tmp_path):
+    """Event files without the kmcpy.events header (written before 0.5) or of a newer format raise."""
     import json
     from kmcpy.event import EventLibrary
 
-    # Create legacy format file (just a list of events)
-    legacy_events = [
-        {"mobile_site_indices": [0, 1], "local_site_indices": [2, 3, 4]},
-        {"mobile_site_indices": [1, 2], "local_site_indices": [0, 3, 5]},
-    ]
-
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-        legacy_file = f.name
-        json.dump(legacy_events, f)
-
-    try:
-        with pytest.raises(ValueError, match="Legacy list-format event files"):
-            EventLibrary.from_file(legacy_file)
-    finally:
-        os.unlink(legacy_file)
+    path = tmp_path / "events.json"
+    fixture = json.loads((Path(__file__).parent / "files" / "input" / "events.json").read_text())
+    old = {key: value for key, value in fixture.items() if key not in ("filetype", "format_version")}
+    for data in ([{"mobile_site_indices": [0, 1], "local_site_indices": [2]}], old):
+        path.write_text(json.dumps(data))
+        with pytest.raises(ValueError, match="files written before kMCpy 0.5 do not load"):
+            EventLibrary.from_file(path)
+    path.write_text(json.dumps({**fixture, "format_version": 2}))
+    with pytest.raises(ValueError, match="Update kMCpy"):
+        EventLibrary.from_file(path)

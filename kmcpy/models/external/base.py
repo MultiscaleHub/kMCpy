@@ -109,7 +109,7 @@ class ExternalPropertyModel(PropertyModel):
         if (
             self.active_site_order is not None
             and normalized_site_order_hash is not None
-            and not self.active_site_order.matches_fingerprint(normalized_site_order_hash)
+            and normalized_site_order_hash != self.active_site_order.fingerprint
         ):
             raise ValueError(
                 f"{type(self).__name__} active_site_order_hash does not match "
@@ -238,7 +238,7 @@ class ExternalPropertyModel(PropertyModel):
         normalized = _normalize_active_site_order(active_site_order)
         if (
             self.active_site_order_hash is not None
-            and not normalized.matches_fingerprint(self.active_site_order_hash)
+            and self.active_site_order_hash != normalized.fingerprint
         ):
             raise ValueError(
                 f"{type(self).__name__} active-site order hash does not "

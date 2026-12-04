@@ -11,11 +11,15 @@ from collections.abc import Sequence
 
 import numba as nb  # noqa: F401  (numba logging below)
 import numpy as np
-from monty.serialization import dumpfn, loadfn
+from monty.serialization import dumpfn
 
 from kmcpy.event.dependencies import dependency_csr, dependency_rows, fill_dependents_py
 from kmcpy.event.event import HopEvent
 from kmcpy.event.periodic import EMPTY_CELLS, EMPTY_INDEX, EMPTY_UNITS, PeriodicEventLayout
+from kmcpy.io.files import load_raw_data, strip_file_header, with_file_header
+
+EVENTS_FILETYPE = "kmcpy.events"
+EVENTS_FORMAT_VERSION = 1
 
 
 def index_dtype(size: int) -> type:
@@ -380,11 +384,11 @@ class EventLibrary:
         if self.index_metadata is None:
             raise ValueError("Event library cannot be saved without active-site order metadata")
         logger.info("Saving EventLibrary to: %s", filename)
-        dumpfn(self.as_dict(), filename)
+        dumpfn(with_file_header(self.as_dict(), EVENTS_FILETYPE, EVENTS_FORMAT_VERSION), filename)
 
     @classmethod
     def from_dict(cls, data):
-        """Read ``as_dict`` output; event files before 0.5 (a list of event dictionaries) load too."""
+        """Read ``as_dict`` output."""
         from kmcpy.structure.active_site_order import ActiveSiteOrder
 
         if data.get("index_metadata") is None:
@@ -392,11 +396,7 @@ class EventLibrary:
                 "Event library is missing active-site order metadata. "
                 "Regenerate events with site_mapping."
             )
-        if "events" in data:
-            library = cls()
-            for event_dict in data["events"]:
-                library.add_event(HopEvent.from_dict(event_dict))
-        elif "periodic" in data:
+        if "periodic" in data:
             library = cls.from_periodic(PeriodicEventLayout.from_dict(data["periodic"]))
         else:
             library = cls.from_arrays(data["mobile_site_indices"], data["local_offsets"], data["local_sites"])
@@ -408,13 +408,10 @@ class EventLibrary:
     def from_file(cls, filename):
         """Load a library from an event file."""
         logger.info("Loading EventLibrary from: %s", filename)
-        data = loadfn(filename, cls=None)
-        if isinstance(data, list):
-            raise ValueError(
-                "Legacy list-format event files are no longer supported. "
-                "Regenerate events with active-site order metadata."
-            )
-        return cls.from_dict(data)
+        hint = "Generate the events again (HopEvents(...).generate(lattice_structure).to(filename))."
+        return cls.from_dict(
+            strip_file_header(load_raw_data(filename), EVENTS_FILETYPE, EVENTS_FORMAT_VERSION, filename, hint)
+        )
 
 
 class EventList(Sequence):

@@ -77,15 +77,3 @@ def test_hop_state_lookup_marks_non_mobile_endpoints_unavailable():
     event.hop_state_codes = tuple(lookup.hop_codes([event.mobile_site_indices])[0].tolist())
 
     assert event_direction([0, 1], event) == 0
-
-
-def test_event_files_from_before_0_5_load(tmp_path):
-    from monty.serialization import loadfn
-
-    data = loadfn(Path(__file__).parent / "files" / "input" / "events.json", cls=None)
-    first = data["events"][0]
-    assert "mobile_ion_indices" in first and "mobile_site_indices" not in first
-    event = HopEvent.from_dict(first)
-    assert event.mobile_site_indices == tuple(first["mobile_ion_indices"])
-    assert event.local_site_indices == tuple(first["local_env_indices"])
-    assert set(event.as_dict()) == {"mobile_site_indices", "local_site_indices"}
