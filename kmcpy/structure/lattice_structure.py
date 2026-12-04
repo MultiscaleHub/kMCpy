@@ -159,6 +159,22 @@ class LatticeStructure:
         """Species whose possible states include a vacancy."""
         return AllowedSpecies(self.site_mapping).mobile_species()
 
+    def charge_of(self, species: str) -> float | None:
+        """Charge (absolute oxidation state) of ``species``, guessed if the CIF has none; ``None`` if unclear."""
+        structure = self.template_structure.copy()
+        charges = {getattr(site.specie, "oxi_state", None) for site in structure if site.specie.symbol == species}
+        if charges in ({None}, {0}, set()):
+            structure.remove_oxidation_states()
+            try:
+                structure.add_oxidation_state_by_guess()
+            except ValueError:
+                pass
+            charges = {getattr(site.specie, "oxi_state", None) for site in structure if site.specie.symbol == species}
+        charges.discard(None)
+        if len(charges) != 1 or not next(iter(charges)):
+            return None
+        return float(abs(next(iter(charges))))
+
     def active_structure(self) -> Structure:
         """Supercell structure with only the active sites, in active-site order."""
         return self.active_site_order.active_structure()

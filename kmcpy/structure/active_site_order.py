@@ -179,6 +179,12 @@ class ActiveSiteOrder(MSONable):
         allowed = self.allowed_species_by_primitive_site
         return tuple(allowed[unit] for unit in self.active_to_primitive.tolist())
 
+    @property
+    def allowed_species_by_active_unit(self) -> tuple[tuple[str, ...], ...]:
+        """Allowed species of each active unit-cell site; active site ``i`` has entry ``i // n_cells``."""
+        allowed = self.allowed_species_by_primitive_site
+        return tuple(tuple(allowed[unit]) for unit in self.primitive_active_indices)
+
     @cached_property
     def original_to_active(self) -> dict[int, int]:
         return {original: active for active, original in enumerate(self.active_to_original.tolist())}

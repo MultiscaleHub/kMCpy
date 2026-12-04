@@ -142,7 +142,7 @@ class ExternalPropertyModel(PropertyModel):
     @property
     def unit_factor_to_mev(self) -> float:
         """Conversion factor from configured units to meV."""
-        return _unit_factor_to_mev(self.units)
+        return _UNIT_FACTORS_TO_MEV[self.units.lower()]
 
     @property
     def external_site_order_hash(self) -> str:
@@ -393,10 +393,6 @@ def _normalize_energy_units(units: str) -> str:
     if token.lower() not in _UNIT_FACTORS_TO_MEV:
         raise ValueError("External model units must be 'meV' or 'eV'")
     return "meV" if token.lower() == "mev" else "eV"
-
-
-def _unit_factor_to_mev(units: str) -> float:
-    return _UNIT_FACTORS_TO_MEV[str(units).lower()]
 
 
 def as_number(value, factor: float, source: str) -> float:

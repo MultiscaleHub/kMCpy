@@ -68,24 +68,6 @@ def _active_site_cells(lattice_structure: LatticeStructure) -> tuple[np.ndarray,
     return unit_of, cells, index_of
 
 
-def _active_unit_ranks(lattice_structure: LatticeStructure, n_units: int) -> np.ndarray | None:
-    """Each unit-cell site's rank among the active ones (-1: fixed), if active site ``rank * n_cells + cell`` holds.
-
-    That is the layout ``PeriodicEventLayout`` needs; ``None`` when the
-    active sites are ordered otherwise.
-    """
-    order = lattice_structure.active_site_order
-    n_cells = int(np.prod(lattice_structure.supercell_shape))
-    original = np.asarray(order.active_to_original, dtype=np.int64)
-    active_units = original[::n_cells] // n_cells if len(original) else original
-    expected = (active_units[:, None] * n_cells + np.arange(n_cells, dtype=np.int64)[None, :]).ravel()
-    if len(expected) != len(original) or not np.array_equal(expected, original):
-        return None
-    ranks = np.full(n_units, -1, dtype=np.int64)
-    ranks[active_units] = np.arange(len(active_units))
-    return ranks
-
-
 def periodic_library(lattice_structure, units, offsets, order=None) -> EventLibrary | None:
     """A periodic library of these templates (compact unit sites), or ``None`` if the supercell is too small.
 
@@ -236,25 +218,27 @@ class HopEvents:
             raise ValueError(f"No {start_label}-{end_label} hop found in the cell")
         # ... and translate them to every other cell: as templates when the
         # supercell is large enough, ...
-        ranks = _active_unit_ranks(lattice_structure, len(template))
-        if ranks is not None:
-            template_units = np.stack([units for units, _ in templates])
-            template_offsets = np.stack([offsets for _, offsets in templates]).astype(np.int64)
-            half = shape // 2
-            template_offsets = np.where(template_offsets > half, template_offsets - shape, template_offsets)
-            if start_label == end_label:
-                # A hop is listed from one end only: the end whose (unit, cell) sorts higher.
-                ends = np.concatenate([template_units[:, 1:2], template_offsets[:, 1]], axis=1)
-                starts = np.concatenate([template_units[:, 0:1], template_offsets[:, 0]], axis=1)
-                keep = [tuple(end) > tuple(start) for end, start in zip(ends.tolist(), starts.tolist())]
-                template_units, template_offsets = template_units[keep], template_offsets[keep]
-            event_lib = periodic_library(lattice_structure, ranks[template_units], template_offsets)
-            if event_lib is not None:
-                logger.info(
-                    "Generated %d hop-centered events for hop %s (%d templates)",
-                    len(event_lib), self.hop, event_lib.periodic.n_templates,
-                )
-                return event_lib
+        # Active site ``rank * n_cells + cell`` is the rank-th active unit-cell site in that cell.
+        ranks = np.full(len(template), -1, dtype=np.int64)
+        active_units = list(lattice_structure.active_site_order.primitive_active_indices)
+        ranks[active_units] = np.arange(len(active_units))
+        template_units = np.stack([units for units, _ in templates])
+        template_offsets = np.stack([offsets for _, offsets in templates]).astype(np.int64)
+        half = shape // 2
+        template_offsets = np.where(template_offsets > half, template_offsets - shape, template_offsets)
+        if start_label == end_label:
+            # A hop is listed from one end only: the end whose (unit, cell) sorts higher.
+            ends = np.concatenate([template_units[:, 1:2], template_offsets[:, 1]], axis=1)
+            starts = np.concatenate([template_units[:, 0:1], template_offsets[:, 0]], axis=1)
+            keep = [tuple(end) > tuple(start) for end, start in zip(ends.tolist(), starts.tolist())]
+            template_units, template_offsets = template_units[keep], template_offsets[keep]
+        event_lib = periodic_library(lattice_structure, ranks[template_units], template_offsets)
+        if event_lib is not None:
+            logger.info(
+                "Generated %d hop-centered events for hop %s (%d templates)",
+                len(event_lib), self.hop, event_lib.periodic.n_templates,
+            )
+            return event_lib
         # ... or as arrays, a block of cells at a time so the translated cell
         # coordinates never all exist at once.
         unit_of, _, index_of = full_cells if full_cells is not None else _active_site_cells(lattice_structure)
@@ -354,7 +338,7 @@ class HopEvents:
                 template_units.append([int(start), neighbor_sites[target], *neighbor_sites])
                 template_offsets.append(np.vstack([np.zeros((1, 3), dtype=np.int64), neighbor_images[target:target + 1], neighbor_images]))
         regular = template_units and len({len(row) for row in template_units}) == 1
-        if regular and _active_unit_ranks(lattice_structure, len(lattice_structure.template_structure)) is not None:
+        if regular:
             event_lib = periodic_library(
                 lattice_structure, np.asarray(template_units), np.stack(template_offsets), event_order
             )

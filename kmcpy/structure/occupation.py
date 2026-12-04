@@ -40,7 +40,7 @@ class Occupation:
                 f"Expected {order.active_site_count} occupation values (one per active site) or "
                 f"{order.original_site_count} (one per site), got {len(values)}"
             )
-        counts = _state_counts(order)
+        counts = [len(states) for states in order.allowed_species_by_active_unit]
         rows = values.reshape(len(counts), order.n_cells)
         for position, count in enumerate(counts):
             bad = np.flatnonzero((rows[position] < 0) | (rows[position] >= count))
@@ -74,7 +74,7 @@ class Occupation:
         25% K and 25% vacancies.
         """
         order = lattice_structure.active_site_order
-        unit_states = _unit_states(order)
+        unit_states = order.allowed_species_by_active_unit
         n_cells = order.n_cells
         rng = np.random.default_rng(seed)
         tokens = {}
@@ -137,7 +137,7 @@ class Occupation:
                 f"{len(missing)} fixed site(s) of the cell have no atom, e.g. site {missing[0]}; "
                 "give the whole structure, not only the mobile atoms."
             )
-        unit_states = _unit_states(order)
+        unit_states = order.allowed_species_by_active_unit
         active_of = np.full(order.original_site_count, -1, dtype=np.int64)
         active_of[order.active_to_original] = np.arange(order.active_site_count)
         values = np.full(order.active_site_count, -1, dtype=np.int64)
@@ -156,13 +156,13 @@ class Occupation:
         """Species label on each active site (``"X"`` for a vacancy)."""
         order = self.lattice_structure.active_site_order
         rows = self.values.reshape(-1, order.n_cells)
-        return [label for states, row in zip(_unit_states(order), rows) for label in np.asarray(states)[row].tolist()]
+        return [label for states, row in zip(order.allowed_species_by_active_unit, rows) for label in np.asarray(states)[row].tolist()]
 
     def counts(self) -> dict[str, int]:
         """Number of active sites holding each species, e.g. ``{"Na": 21, "X": 7}``."""
         order = self.lattice_structure.active_site_order
         counts: Counter = Counter()
-        for states, row in zip(_unit_states(order), self.values.reshape(-1, order.n_cells)):
+        for states, row in zip(order.allowed_species_by_active_unit, self.values.reshape(-1, order.n_cells)):
             for state, count in enumerate(np.bincount(row, minlength=len(states)).tolist()):
                 if count:
                     counts[states[state]] += count
@@ -287,16 +287,6 @@ class Occupation:
 def occupation_dtype(n_states: int) -> type:
     """The smallest integer type for state indices ``0..n_states-1`` (``int8`` up to 127 states)."""
     return np.int8 if n_states <= 127 else np.int16 if n_states <= 32767 else np.int32
-
-
-def _unit_states(order) -> list[tuple[str, ...]]:
-    """Allowed species of each active unit-cell site, in active-site order."""
-    allowed = order.allowed_species_by_primitive_site
-    return [tuple(allowed[unit]) for unit in order.primitive_active_indices]
-
-
-def _state_counts(order) -> list[int]:
-    return [len(states) for states in _unit_states(order)]
 
 
 def _integer_array(values) -> np.ndarray:

@@ -67,7 +67,15 @@ class KMCEngine:
 
         # Transport constants derived from the parts; never written back to the settings.
         self.mobile_species = settings.mobile_species or _mobile_species(lattice_structure)
-        self.mobile_charge = settings.mobile_charge or _mobile_charge(lattice_structure, self.mobile_species)
+        self.mobile_charge = settings.mobile_charge or lattice_structure.charge_of(self.mobile_species)
+        if self.mobile_charge is None:
+            warnings.warn(
+                f"Could not determine the charge of {self.mobile_species!r}; using 1. "
+                "Pass mobile_charge=... for the conductivity.",
+                UserWarning,
+                stacklevel=3,
+            )
+            self.mobile_charge = 1.0
         # Every event's hop (Cartesian, Angstrom, first end site to second): fixed by the
         # lattice and the events, so computed once. Event i's vector is row
         # i % len(hop_vectors): one row per template for periodic events, whose
@@ -285,26 +293,3 @@ def _mobile_species(lattice_structure: "LatticeStructure") -> str:
             "pass mobile_species=..."
         )
     return mobile_species[0]
-
-
-def _mobile_charge(lattice_structure: "LatticeStructure", species: str) -> float:
-    """Oxidation state of ``species`` in the structure, guessed if the CIF has none."""
-    structure = lattice_structure.template_structure.copy()
-    charges = {getattr(site.specie, "oxi_state", None) for site in structure if site.specie.symbol == species}
-    if charges in ({None}, {0}, set()):
-        structure.remove_oxidation_states()
-        try:
-            structure.add_oxidation_state_by_guess()
-        except ValueError:
-            pass
-        charges = {getattr(site.specie, "oxi_state", None) for site in structure if site.specie.symbol == species}
-    charges.discard(None)
-    if len(charges) != 1 or not next(iter(charges)):
-        warnings.warn(
-            f"Could not determine the charge of {species!r}; using 1. "
-            "Pass mobile_charge=... for the conductivity.",
-            UserWarning,
-            stacklevel=4,
-        )
-        return 1.0
-    return float(abs(next(iter(charges))))
