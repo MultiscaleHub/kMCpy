@@ -65,7 +65,7 @@ from pymatgen.core import Structure
 from kmcpy.event import EventLibrary
 from kmcpy.io.files import load_raw_data
 from kmcpy.models.base import Model, RateModel
-from kmcpy.simulator.property import make_property_spec
+from kmcpy.simulator.property import PropertySpec
 from kmcpy.simulator.input_file import (
     event_library_record,
     events_from_spec,
@@ -199,11 +199,9 @@ class Simulation:
             on_error=on_error,
             enabled=enabled,
         )
-        make_property_spec(
-            func,
-            **options,
-            existing_names={spec.get("name") or getattr(f, "__name__", None) for f, spec in self.attachments},
-        )
+        spec = PropertySpec(func, **options)  # checks the options
+        if spec.name in {PropertySpec(f, **o).name for f, o in self.attachments}:
+            raise ValueError(f"Property '{spec.name}' is already attached")
         self.attachments.append((func, options))
         return self
 

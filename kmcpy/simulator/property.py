@@ -1,4 +1,12 @@
-"""Shared scheduling and property callback utilities."""
+"""Property sampling during a run: schedules, attached properties and built-in metrics.
+
+``PropertySpec`` is one attached property (a callback with its schedule and
+storage limits, validated when made); ``PropertyPlan`` collects the run's
+sampling schedule, built-in switches and attached properties, which the
+``Tracker`` follows. ``schedule_due`` is the one predicate behind both the
+Python steps (``should_trigger``) and the compiled steps.
+``compute_transport_properties`` gives the built-in metrics of the series.
+"""
 
 from __future__ import annotations
 
@@ -19,12 +27,29 @@ if TYPE_CHECKING:
     from kmcpy.structure.state import SimulationState
 
 
+BUILTIN_PROPERTY_FIELDS = (
+    "msd",
+    "jump_diffusivity",
+    "tracer_diffusivity",
+    "conductivity",
+    "havens_ratio",
+    "correlation_factor",
+)
+
+
 @dataclass
 class PropertySpec:
-    """Property callback registration metadata."""
+    """One attached property: ``callback(state, step, time)`` and when to call it.
 
-    name: str
+    Checked when made: ``callback`` is callable, the schedule and
+    ``max_records`` are positive, and ``name`` (default: the callback's
+    ``__name__``) is not a built-in property. Without ``interval`` and
+    ``time_interval`` the run's sampling schedule applies.
+    ``last_trigger_time`` is run state, set by the tracker.
+    """
+
     callback: Callable[["SimulationState", int, float], Any]
+    name: Optional[str] = None
     interval: Optional[int] = None
     time_interval: Optional[float] = None
     store: bool = True
@@ -32,6 +57,27 @@ class PropertySpec:
     enabled: bool = True
     on_error: Optional[Callable[[Exception, "SimulationState", int, float], bool]] = None
     last_trigger_time: Optional[float] = None
+
+    def __post_init__(self) -> None:
+        if not callable(self.callback):
+            raise TypeError("func must be callable")
+        validate_schedule(interval=self.interval, time_interval=self.time_interval)
+        if self.max_records is not None:
+            if not isinstance(self.max_records, int):
+                raise TypeError("max_records must be an integer")
+            if self.max_records <= 0:
+                raise ValueError("max_records must be a positive integer")
+        if self.name is None:
+            self.name = getattr(self.callback, "__name__", "attached_property")
+        if self.name in BUILTIN_PROPERTY_FIELDS:
+            raise ValueError(f"'{self.name}' is reserved for built-in properties")
+        self.enabled = bool(self.enabled)
+
+    def append_record(self, records: list["PropertyRecord"], step: int, sim_time: float, value: Any) -> None:
+        """Append one value to ``records``, keeping at most ``max_records`` (the latest)."""
+        records.append(PropertyRecord(name=self.name, step=int(step), time=float(sim_time), value=value))
+        if self.max_records is not None and len(records) > self.max_records:
+            del records[0 : len(records) - self.max_records]
 
 
 @dataclass
@@ -55,18 +101,6 @@ def validate_schedule(interval: Optional[int], time_interval: Optional[float]) -
 
     if time_interval is not None and time_interval <= 0:
         raise ValueError("time_interval must be positive")
-
-
-
-def validate_max_records(max_records: Optional[int]) -> None:
-    """Validate storage truncation parameter."""
-    if max_records is None:
-        return
-    if not isinstance(max_records, int):
-        raise TypeError("max_records must be an integer")
-    if max_records <= 0:
-        raise ValueError("max_records must be a positive integer")
-
 
 
 @nb.njit(cache=True)
@@ -110,81 +144,6 @@ def should_trigger(
         time_interval or 0.0,
         math.nan if last_trigger_time is None else last_trigger_time,
     )
-
-
-
-def append_record(records: list[PropertyRecord], spec: PropertySpec, step: int, sim_time: float, value: Any) -> None:
-    """Append one callback record and enforce record limits."""
-    records.append(
-        PropertyRecord(name=spec.name, step=int(step), time=float(sim_time), value=value)
-    )
-    if spec.max_records is not None and len(records) > spec.max_records:
-        del records[0 : len(records) - spec.max_records]
-
-
-BUILTIN_PROPERTY_FIELDS = (
-    "msd",
-    "jump_diffusivity",
-    "tracer_diffusivity",
-    "conductivity",
-    "havens_ratio",
-    "correlation_factor",
-)
-
-def make_property_spec(
-    func: Callable[["SimulationState", int, float], Any],
-    *,
-    interval: Optional[int] = None,
-    time_interval: Optional[float] = None,
-    name: Optional[str] = None,
-    store: bool = True,
-    max_records: Optional[int] = None,
-    on_error: Optional[Callable[[Exception, "SimulationState", int, float], bool]] = None,
-    enabled: bool = True,
-    existing_names: set[str] | None = None,
-) -> PropertySpec:
-    """Validate callback metadata and return a property sampling spec."""
-    if not callable(func):
-        raise TypeError("func must be callable")
-
-    validate_schedule(interval=interval, time_interval=time_interval)
-    validate_max_records(max_records=max_records)
-
-    property_name = name or getattr(func, "__name__", "attached_property")
-    if property_name in BUILTIN_PROPERTY_FIELDS:
-        raise ValueError(
-            f"'{property_name}' is reserved for built-in properties"
-        )
-    if existing_names is not None and property_name in existing_names:
-        raise ValueError(f"Property '{property_name}' is already attached")
-
-    return PropertySpec(
-        name=property_name,
-        callback=func,
-        interval=interval,
-        time_interval=time_interval,
-        store=store,
-        max_records=max_records,
-        enabled=bool(enabled),
-        on_error=on_error,
-    )
-
-
-def set_property_enabled_flag(
-    *,
-    builtin_enabled: dict[str, bool],
-    attached_properties: dict[str, PropertySpec],
-    name: str,
-    enabled: bool,
-) -> None:
-    """Enable or disable one built-in metric or custom callback."""
-    if name in builtin_enabled:
-        builtin_enabled[name] = bool(enabled)
-        return
-
-    if name not in attached_properties:
-        raise ValueError(f"Unknown property '{name}'")
-    attached_properties[name].enabled = bool(enabled)
 
 
 class PropertyPlan:
@@ -240,28 +199,29 @@ class PropertyPlan:
         enabled: bool = True,
     ) -> str:
         """Register a custom property callback in the plan."""
-        spec = make_property_spec(
+        spec = PropertySpec(
             func,
+            name=name,
             interval=interval,
             time_interval=time_interval,
-            name=name,
             store=store,
             max_records=max_records,
             on_error=on_error,
             enabled=enabled,
-            existing_names=set(self._attached_properties),
         )
+        if spec.name in self._attached_properties:
+            raise ValueError(f"Property '{spec.name}' is already attached")
         self._attached_properties[spec.name] = spec
         return spec.name
 
     def set_property_enabled(self, name: str, enabled: bool) -> None:
         """Enable or disable one built-in field or custom callback."""
-        set_property_enabled_flag(
-            builtin_enabled=self._enabled_builtin_properties,
-            attached_properties=self._attached_properties,
-            name=name,
-            enabled=enabled,
-        )
+        if name in self._enabled_builtin_properties:
+            self._enabled_builtin_properties[name] = bool(enabled)
+        elif name in self._attached_properties:
+            self._attached_properties[name].enabled = bool(enabled)
+        else:
+            raise ValueError(f"Unknown property '{name}'")
 
     def fresh_attachment_specs(self) -> list[PropertySpec]:
         """

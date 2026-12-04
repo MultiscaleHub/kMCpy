@@ -22,10 +22,7 @@ from kmcpy.simulator.property import (
     PropertyPlan,
     PropertyRecord,
     PropertySpec,
-    append_record,
     compute_transport_properties,
-    make_property_spec,
-    set_property_enabled_flag,
     should_trigger,
     validate_schedule,
 )
@@ -245,25 +242,10 @@ class Tracker:
         if interval is None and time_interval is None and default_interval is not None:
             interval = default_interval
         self.set_global_property_frequency(interval=interval, time_interval=time_interval)
-        for name, enabled in property_plan.builtin_enabled.items():
-            set_property_enabled_flag(
-                builtin_enabled=self._enabled_builtin_properties,
-                attached_properties=self._properties,
-                name=name,
-                enabled=enabled,
-            )
+        self._enabled_builtin_properties.update(property_plan.builtin_enabled)
         for spec in property_plan.fresh_attachment_specs():
-            spec = make_property_spec(
-                spec.callback,
-                interval=spec.interval,
-                time_interval=spec.time_interval,
-                name=spec.name,
-                store=spec.store,
-                max_records=spec.max_records,
-                on_error=spec.on_error,
-                enabled=spec.enabled,
-                existing_names=set(self._properties),
-            )
+            if spec.name in self._properties:
+                raise ValueError(f"Property '{spec.name}' is already attached")
             self._properties[spec.name] = spec
             self._property_records[spec.name] = []
             self._records_written[spec.name] = 0
@@ -364,13 +346,7 @@ class Tracker:
                 spec.last_trigger_time = sim_time
                 continue
             if spec.store:
-                append_record(
-                    records=self._property_records[spec.name],
-                    spec=spec,
-                    step=step,
-                    sim_time=sim_time,
-                    value=value,
-                )
+                spec.append_record(self._property_records[spec.name], step, sim_time, value)
             spec.last_trigger_time = sim_time
 
         if self.keyframe_interval is not None and step % self.keyframe_interval == 0:

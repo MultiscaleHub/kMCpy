@@ -643,6 +643,12 @@ run instead of the last sample.
 
 ### Internal
 
+- `PropertySpec` checks itself when made (callable, schedule,
+  `max_records`, reserved names, the default name) and appends its own
+  records (`append_record`); `make_property_spec`, `validate_max_records`,
+  `append_record` and `set_property_enabled_flag` are gone. The tracker
+  takes the specs of the `PropertyPlan` as they are instead of building
+  them again.
 - `kmcpy/simulator/results.py` is split: `results.py` keeps `Results`,
   `result_file.py` has the HDF5 layout, `ResultsWriter` /
   `LatticeResultsWriter` and the readers, and `trajectory.py` has
