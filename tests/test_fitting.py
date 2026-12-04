@@ -4,8 +4,8 @@ import pytest
 import kmcpy
 
 from kmcpy.models.base import RateModel
-from kmcpy.models.fitting.lasso import fit_lce_coefficients
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+from kmcpy.models.lce.fitting.lasso import fit_lce_coefficients
+from kmcpy.models.lce.expansion import LocalClusterExpansion
 
 
 def test_lasso_fit_with_default_normalization_matches_legacy_values():

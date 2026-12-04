@@ -45,7 +45,7 @@ class TestNa3SbS4(unittest.TestCase):
         np.testing.assert_array_equal(every_site.local_sites, by_label.local_sites)
 
     def test_generate_local_cluster_expansion(self):
-        from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+        from kmcpy.models.lce.expansion import LocalClusterExpansion
         from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
         from kmcpy.io.cif import load_labeled_structure_from_cif
 

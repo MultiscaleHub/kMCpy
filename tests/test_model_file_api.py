@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from kmcpy.models.lce_barrier_model import LCEBarrierModel
-from kmcpy.models.parameters import LCEParameters
-from kmcpy.models.rule_barrier_model import RuleBarrierModel
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+from kmcpy.models.lce.barrier_model import LCEBarrierModel
+from kmcpy.models.lce.parameters import LCEParameters
+from kmcpy.models.rule.model import RuleBarrierModel
+from kmcpy.models.lce.expansion import LocalClusterExpansion
 from kmcpy.models.external.delta_e import ExternalDeltaEModel
 from kmcpy.models.base import RateModel
 

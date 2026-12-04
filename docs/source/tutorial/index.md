@@ -46,11 +46,11 @@ run -> Results (HDF5 file) -> analysis
 There are two common model branches:
 
 - **Local barrier branch**: write explicit barriers with
-  [`RuleBarrierModel`][kmcpy.models.rule_barrier_model.RuleBarrierModel]. You do not need
+  [`RuleBarrierModel`][kmcpy.models.rule.model.RuleBarrierModel]. You do not need
   NEB enumeration or fitting unless you want exact local-environment rules from
   calculated barriers.
 - **LCE branch**: build a
-  [`LocalClusterExpansion`][kmcpy.models.local_cluster_expansion.LocalClusterExpansion], enumerate
+  [`LocalClusterExpansion`][kmcpy.models.lce.expansion.LocalClusterExpansion], enumerate
   local environments, collect NEB or other target data, fit coefficients, then
   use the fitted model in kMC.
 

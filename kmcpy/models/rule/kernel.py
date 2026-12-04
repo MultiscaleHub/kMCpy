@@ -17,7 +17,7 @@ import numpy as np
 from kmcpy.event.direction import DEFAULT_HOP_STATE_CODES
 from kmcpy.event.periodic import fill_event_sites
 from kmcpy.models.base import CompiledRates
-from kmcpy.models.lce_kernels import arrhenius_rate
+from kmcpy.models.base import arrhenius_rate
 from kmcpy.units import BOLTZMANN_CONSTANT_MEV_PER_K
 
 RULE_CONSTANT = 0

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from kmcpy.event import EventLibrary, HopEvent
-from kmcpy.models.lce_kernels import (
+from kmcpy.models.lce.kernels import (
     NO_CLUSTER_MASKS,
     binary_cluster_masks,
     decorated_correlation,
@@ -14,8 +14,8 @@ from kmcpy.models.lce_kernels import (
     flatten_cluster_indices,
     nested_indices,
 )
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
-from kmcpy.models.local_cluster_space import LocalClusterSpace
+from kmcpy.models.lce.expansion import LocalClusterExpansion
+from kmcpy.models.lce.cluster_space import LocalClusterSpace
 from kmcpy.models.external.delta_e import ExternalDeltaEModel
 from tests.helpers import make_state
 
@@ -261,7 +261,7 @@ def test_external_delta_e_rejects_unused_delta_kwargs_on_every_call():
 
 # --- Batched composite rate evaluation -------------------------------------
 
-from kmcpy.models.lce_barrier_model import LCEBarrierModel
+from kmcpy.models.lce.barrier_model import LCEBarrierModel
 from kmcpy.simulator.settings import SimulationSettings
 from kmcpy.simulator.rate_sums import RateSums
 

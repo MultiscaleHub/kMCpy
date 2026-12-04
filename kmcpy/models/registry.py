@@ -17,14 +17,14 @@ from typing import Any
 # Maps ``model_type`` names to model classes or fully-qualified class paths
 # (paths are imported on first use, which avoids import cycles).
 MODEL_CLASS_REGISTRY: dict[str, type | str] = {
-    "lce_barrier": "kmcpy.models.lce_barrier_model.LCEBarrierModel",
-    "lce": "kmcpy.models.local_cluster_expansion.LocalClusterExpansion",
-    "local_cluster_expansion": "kmcpy.models.local_cluster_expansion.LocalClusterExpansion",
-    "rule_barrier": "kmcpy.models.rule_barrier_model.RuleBarrierModel",
+    "lce_barrier": "kmcpy.models.lce.barrier_model.LCEBarrierModel",
+    "lce": "kmcpy.models.lce.expansion.LocalClusterExpansion",
+    "local_cluster_expansion": "kmcpy.models.lce.expansion.LocalClusterExpansion",
+    "rule_barrier": "kmcpy.models.rule.model.RuleBarrierModel",
     "external_delta_e": "kmcpy.models.external.delta_e.ExternalDeltaEModel",
     # Names before 0.5; files with them still load.
-    "composite_lce": "kmcpy.models.lce_barrier_model.LCEBarrierModel",
-    "local_barrier": "kmcpy.models.rule_barrier_model.RuleBarrierModel",
+    "composite_lce": "kmcpy.models.lce.barrier_model.LCEBarrierModel",
+    "local_barrier": "kmcpy.models.rule.model.RuleBarrierModel",
     "site_energy": "kmcpy.models.external.delta_e.ExternalDeltaEModel",
 }
 

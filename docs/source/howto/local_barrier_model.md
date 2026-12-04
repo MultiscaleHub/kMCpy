@@ -59,7 +59,7 @@ runner dispatch to `RuleBarrierModel` without a separate `model_type` field:
 
 ```json
 {
-  "@module": "kmcpy.models.rule_barrier_model",
+  "@module": "kmcpy.models.rule.model",
   "@class": "RuleBarrierModel",
   "default_properties": {"barrier": 300.0},
   "rules": [

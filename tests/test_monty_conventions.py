@@ -1,9 +1,9 @@
 from monty.json import MSONable
 from monty.serialization import dumpfn, loadfn
 
-from kmcpy.models.rule_barrier_model import RuleBarrierModel
-from kmcpy.models.parameters import LCEParameters
-from kmcpy.models.basis import ChebyshevBasis
+from kmcpy.models.rule.model import RuleBarrierModel
+from kmcpy.models.lce.parameters import LCEParameters
+from kmcpy.models.lce.basis import ChebyshevBasis
 from kmcpy.structure.local_ordering_convention import LocalOrderingConvention
 
 

@@ -5,7 +5,7 @@ import pytest
 
 from kmcpy.event import HopEvent
 from kmcpy.models.base import RateModel
-from kmcpy.models.rule_barrier_model import RuleBarrierModel
+from kmcpy.models.rule.model import RuleBarrierModel
 from kmcpy.simulator.settings import SimulationSettings
 from tests.helpers import make_state
 from kmcpy.units import BOLTZMANN_CONSTANT_MEV_PER_K

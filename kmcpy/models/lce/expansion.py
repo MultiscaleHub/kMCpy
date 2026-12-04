@@ -8,10 +8,10 @@ import warnings
 from kmcpy.io.neb import match_neb_entry
 from kmcpy.models.base import PropertyModel
 from kmcpy.event.direction import event_direction
-from kmcpy.models.local_cluster_space import LocalClusterSpace
-from kmcpy.models.fitting.lasso import fit_lce_coefficients, select_alpha
-from kmcpy.models.fitting.report import PartFit
-from kmcpy.models.lce_kernels import LCEKernelInputs, binary_cluster_masks
+from kmcpy.models.lce.cluster_space import LocalClusterSpace
+from kmcpy.models.lce.fitting.lasso import fit_lce_coefficients, select_alpha
+from kmcpy.models.lce.fitting.report import PartFit
+from kmcpy.models.lce.kernels import LCEKernelInputs, binary_cluster_masks
 
 logger = logging.getLogger(__name__) 
 logging.getLogger('pymatgen').setLevel(logging.WARNING)
@@ -481,7 +481,7 @@ class LocalClusterExpansion(PropertyModel):
         Args:
             parameters: LCEParameters object or dict containing keci and empty_cluster
         """
-        from kmcpy.models.parameters import LCEParameters
+        from kmcpy.models.lce.parameters import LCEParameters
         
         if isinstance(parameters, LCEParameters):
             keci = parameters.keci

@@ -25,6 +25,7 @@ import numba as nb
 import numpy as np
 
 from kmcpy.event.periodic import fill_periodic_sites
+from kmcpy.models.base import arrhenius_rate
 
 
 class LCEKernelInputs(NamedTuple):
@@ -236,17 +237,6 @@ def event_correlation(
             for b in range(site_basis_values.shape[2]):
                 site_values[offset, b] = site_basis_values[offset, state, b]
         gathered_correlation(corr, site_values, orbit_offsets, cluster_offsets, sites, basis)
-
-
-@nb.njit(cache=True)
-def arrhenius_rate(attempt_frequency, e_barrier, k_times_temperature):
-    """Rate in Hz for a barrier in meV, ``nu * exp(-E / kT)``; ``inf`` on overflow.
-
-    The batched kernel and ``BarrierModel.compute_rates`` both call this
-    compiled function, so a rate rounds the same way on every CPU
-    whichever path computes it.
-    """
-    return attempt_frequency * math.exp(-e_barrier / k_times_temperature)
 
 
 @nb.njit(cache=True)

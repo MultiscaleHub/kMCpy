@@ -35,6 +35,7 @@ and model, event and initial-state files from before still load.
 | `initialize_state(simulation_state, event_lib, structure, config, ...)` | `initialize_state(state, event_library, settings)` |
 | `Event`, `mobile_ion_indices`, `local_env_indices` | `HopEvent`, `mobile_site_indices`, `local_site_indices` |
 | `EventLib` | `EventLibrary` |
+| `kmcpy.models.local_cluster_space`, `local_cluster_expansion`, `lce_barrier_model`, `basis`, `parameters`, `fitting`, `rule_barrier_model` | `kmcpy.models.lce.cluster_space`, `lce.expansion`, `lce.barrier_model`, `lce.basis`, `lce.parameters`, `lce.fitting`, `kmcpy.models.rule.model` (or import from `kmcpy.models`) |
 | `kmcpy.event.base`, `kmcpy.event.generators`, `kmcpy.event.hop` | `kmcpy.event.event` (`HopEvent`), `kmcpy.event.library` (`EventLibrary`), `kmcpy.event.hop_events` (`HopEvents`), `kmcpy.event.registry`, `kmcpy.event.direction` (or import from `kmcpy.event`) |
 | `EventGenerator().generate_events(structure_file=, local_env_cutoff_dict=, mobile_ion_identifiers=("Na1", "Na2"), ...)` | `HopEvents(cutoffs=, site="Na1").generate(lattice_structure)` |
 | `LocalClusterExpansion.fit_data(correlation_matrix, targets, ...)` | `fit_correlations(correlation_matrix, targets, ...)` |
@@ -642,6 +643,13 @@ run instead of the last sample.
 
 ### Internal
 
+- `kmcpy.models` is grouped by model: `lce/` (`basis`, `cluster_space`,
+  `expansion`, `barrier_model`, `kernels`, `batch_rates`, `parameters`,
+  `fitting/`), `rule/` (`model`, `kernel`) and `external/`; `base` and
+  `registry` stay at the top. `arrhenius_rate` moved from the LCE kernels to
+  `kmcpy.models.base`, which every barrier model uses. Imports from
+  `kmcpy.models` are unchanged, and model files with the old `@module`
+  paths load as before (the class is found by name).
 - `kmcpy.event` has one module per part: `event` (`Event`, `HopEvent`),
   `library` (`EventLibrary`), `periodic` (`PeriodicEventLayout`),
   `dependencies` (which events to update after an event; the compiled

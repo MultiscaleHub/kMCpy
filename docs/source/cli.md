@@ -39,7 +39,7 @@ This writes a small simulation that runs as it is:
   neighboring Li sites (`events: {type: hop, cutoff: 4.1}`), 100 passes at
   300 K;
 - `model.json`: a constant-barrier
-  [`RuleBarrierModel`][kmcpy.models.rule_barrier_model.RuleBarrierModel]
+  [`RuleBarrierModel`][kmcpy.models.rule.model.RuleBarrierModel]
   (`--barrier` in meV, default 300);
 - `initial_state.json`: one state index per Li site, 8 of the 64 vacant
   (`--occupations` to change it).

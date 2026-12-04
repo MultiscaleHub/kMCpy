@@ -12,9 +12,9 @@ import numpy as np
 from kmcpy.event.library import EventLibrary
 from kmcpy.event.direction import DEFAULT_HOP_STATE_CODES
 from kmcpy.models.base import CompiledRates
-from kmcpy.models.lce_kernels import LCEKernelInputs, lce_barrier_rates
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
-from kmcpy.models.local_cluster_space import LocalClusterSpace
+from kmcpy.models.lce.kernels import LCEKernelInputs, lce_barrier_rates
+from kmcpy.models.lce.expansion import LocalClusterExpansion
+from kmcpy.models.lce.cluster_space import LocalClusterSpace
 from kmcpy.units import BOLTZMANN_CONSTANT_MEV_PER_K
 
 

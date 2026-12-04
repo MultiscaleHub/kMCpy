@@ -7,8 +7,8 @@ import pytest
     "kmcpy.structure.neighbors",
     "kmcpy.structure.species",
     "kmcpy.event.direction",
-    "kmcpy.models.rule_barrier_model",
-    "kmcpy.models.lce_kernels",
+    "kmcpy.models.rule.model",
+    "kmcpy.models.lce.kernels",
     "kmcpy.models.external.site_mapping",
     "kmcpy.callables",
     "kmcpy.simulator",
@@ -71,14 +71,14 @@ def test_names_removed_in_0_4_are_gone():
     import kmcpy
     import kmcpy.event
     import kmcpy.structure
-    import kmcpy.models.basis
+    import kmcpy.models.lce.basis
 
     for module, name in (
         (kmcpy, "Configuration"),
         (kmcpy, "UNIT_CONVENTIONS"),
         (kmcpy.event, "HopStateLookup"),
         (kmcpy.structure, "enumerate_local_environments"),
-        (kmcpy.models.basis, "Occupation"),
+        (kmcpy.models.lce.basis, "Occupation"),
     ):
         assert not hasattr(module, name), name
     for old_module in ("kmcpy.api", "kmcpy.simulation", "kmcpy.io.neb.data"):

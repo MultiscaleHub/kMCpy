@@ -6,9 +6,9 @@ before preparing the final simulation input.
 
 | Model | Use When | Data Needed |
 |---|---|---|
-| [`RuleBarrierModel`][kmcpy.models.rule_barrier_model.RuleBarrierModel] | Barriers can be written as explicit local rules. | Constants, count rules, or exact local environments. |
-| [`LocalClusterExpansion`][kmcpy.models.local_cluster_expansion.LocalClusterExpansion] | A local scalar should be fitted from local-environment data. | A reference local lattice, cluster cutoffs, and fitted coefficients from NEB or other target data. |
-| [`LCEBarrierModel`][kmcpy.models.lce_barrier_model.LCEBarrierModel] | You have one model for `E_KRA` and optionally another for the energy change ΔE of a hop. | A fitted KRA model and an optional ΔE model. |
+| [`RuleBarrierModel`][kmcpy.models.rule.model.RuleBarrierModel] | Barriers can be written as explicit local rules. | Constants, count rules, or exact local environments. |
+| [`LocalClusterExpansion`][kmcpy.models.lce.expansion.LocalClusterExpansion] | A local scalar should be fitted from local-environment data. | A reference local lattice, cluster cutoffs, and fitted coefficients from NEB or other target data. |
+| [`LCEBarrierModel`][kmcpy.models.lce.barrier_model.LCEBarrierModel] | You have one model for `E_KRA` and optionally another for the energy change ΔE of a hop. | A fitted KRA model and an optional ΔE model. |
 | [`ExternalDeltaEModel`][kmcpy.models.external.delta_e.ExternalDeltaEModel] | A callable or external code supplies ΔE. | A runtime object or callable plus site/state mappings. |
 
 ## Local Barrier Branch

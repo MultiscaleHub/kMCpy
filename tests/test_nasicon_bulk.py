@@ -137,7 +137,7 @@ class TestNASICONbulk(unittest.TestCase):
 
 
     def test_generate_local_cluster_exapnsion(self):
-        from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+        from kmcpy.models.lce.expansion import LocalClusterExpansion
         from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
         from kmcpy.io.cif import load_labeled_structure_from_cif
         structure = load_labeled_structure_from_cif(
@@ -151,7 +151,7 @@ class TestNASICONbulk(unittest.TestCase):
         self.assertEqual(reloaded.get_orbit_fingerprints(), a.get_orbit_fingerprints())
 
     def test_fitting(self):
-        from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+        from kmcpy.models.lce.expansion import LocalClusterExpansion
         import numpy as np
 
         fit_dir = f"{file_path}/fitting/local_cluster_expansion"

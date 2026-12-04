@@ -3,14 +3,15 @@ Base model classes used across kMCpy.
 """
 from abc import ABC, abstractmethod
 import logging
+import math
 from typing import Callable, NamedTuple
 
+import numba as nb
 import numpy as np
 from monty.json import MSONable
 from monty.serialization import dumpfn, loadfn
 
 from kmcpy.event.direction import event_direction
-from kmcpy.models.lce_kernels import arrhenius_rate
 from kmcpy.units import BOLTZMANN_CONSTANT_MEV_PER_K
 from kmcpy.models.registry import model_class_for_payload, model_class_for_type
 
@@ -19,6 +20,17 @@ logging.getLogger('pymatgen').setLevel(logging.WARNING)
 
 
 MODEL_FILETYPE = "kmcpy.model_file"
+
+
+@nb.njit(cache=True)
+def arrhenius_rate(attempt_frequency, e_barrier, k_times_temperature):
+    """Rate in Hz for a barrier in meV, ``nu * exp(-E / kT)``; ``inf`` on overflow.
+
+    The batched kernel and ``BarrierModel.compute_rates`` both call this
+    compiled function, so a rate rounds the same way on every CPU
+    whichever path computes it.
+    """
+    return attempt_frequency * math.exp(-e_barrier / k_times_temperature)
 
 
 class CompiledRates(NamedTuple):

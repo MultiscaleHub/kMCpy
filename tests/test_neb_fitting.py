@@ -9,7 +9,7 @@ from pymatgen.core import Lattice, Structure
 import kmcpy
 from kmcpy.simulator.engine import KMCEngine
 from kmcpy import LCEBarrierModel, NEBEntry
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+from kmcpy.models.lce.expansion import LocalClusterExpansion
 from kmcpy.structure.state import SimulationState
 from kmcpy.structure import LocalStructureEnumerator, LocalLatticeStructure, Occupation
 from kmcpy.io.neb import match_neb_entry, neb_correlations
@@ -345,7 +345,7 @@ def test_built_model_runs_kmc_and_rejects_other_environments(lattice, model, ent
 
 @pytest.mark.integration
 def test_neb_reading_checks_fixed_atoms_to_place_the_environment():
-    from kmcpy.models.local_cluster_space import LocalClusterSpace
+    from kmcpy.models.lce.cluster_space import LocalClusterSpace
 
     # P2_1/c: the four Li per cell see their environments turned by a screw
     # axis or glide plane, and only the fixed O atoms tell which way. The

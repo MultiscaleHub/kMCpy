@@ -8,8 +8,8 @@ import json
 import numpy as np
 import pytest
 
-from kmcpy.models.basis import ChebyshevBasis
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+from kmcpy.models.lce.basis import ChebyshevBasis
+from kmcpy.models.lce.expansion import LocalClusterExpansion
 from pathlib import Path
 
 FILES = Path(__file__).parent / "files"
@@ -37,7 +37,7 @@ def test_reads_entries_written_before_0_5():
     "entry",
     [
         {"@module": "kmcpy.structure.basis", "@class": "OccupationBasis", "name": "occupation"},
-        {"@module": "kmcpy.models.basis", "@class": "IndicatorBasis", "name": "occupation"},
+        {"@module": "kmcpy.models.lce.basis", "@class": "IndicatorBasis", "name": "occupation"},
     ],
 )
 def test_occupation_basis_models_are_rejected(entry):

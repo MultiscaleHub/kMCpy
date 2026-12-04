@@ -2,7 +2,7 @@
 
 Basis functions convert occupation states into numerical features for local
 cluster expansion. kMCpy uses one basis, the discrete Chebyshev basis
-([`ChebyshevBasis`][kmcpy.models.basis.ChebyshevBasis]); there is nothing to
+([`ChebyshevBasis`][kmcpy.models.lce.basis.ChebyshevBasis]); there is nothing to
 choose, but the species order and the number of species per site decide the
 features.
 

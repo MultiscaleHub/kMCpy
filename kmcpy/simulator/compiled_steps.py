@@ -20,8 +20,8 @@ import numpy as np
 from kmcpy.event.direction import DEFAULT_HOP_STATE_CODES
 from kmcpy.event.dependencies import fill_dependents
 from kmcpy.models.base import CompiledRates
-from kmcpy.models.lce_kernels import lce_barrier_rates
-from kmcpy.models.rule_barrier_rates import rule_barrier_rates
+from kmcpy.models.lce.kernels import lce_barrier_rates
+from kmcpy.models.rule.kernel import rule_barrier_rates
 from kmcpy.simulator.property import schedule_due
 from kmcpy.simulator.rate_sums import cumulative_sum_from, select_from_rate_tree, update_rate_tree
 from kmcpy.simulator.tracker import Tracker, index_ions_by_site, ion_records

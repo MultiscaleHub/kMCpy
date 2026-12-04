@@ -16,8 +16,8 @@ import warnings
 import numpy as np
 from pymatgen.core import Structure
 
-from kmcpy.models.basis import ChebyshevBasis
-from kmcpy.models.lce_kernels import (
+from kmcpy.models.lce.basis import ChebyshevBasis
+from kmcpy.models.lce.kernels import (
     decorated_correlation,
     flatten_cluster_indices,
     nested_indices,

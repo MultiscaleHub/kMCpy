@@ -5,9 +5,9 @@ import numpy as np
 import pytest
 
 import kmcpy.models as model_module
-from kmcpy.models.lce_barrier_model import LCEBarrierModel
-from kmcpy.models.rule_barrier_model import RuleBarrierModel
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+from kmcpy.models.lce.barrier_model import LCEBarrierModel
+from kmcpy.models.rule.model import RuleBarrierModel
+from kmcpy.models.lce.expansion import LocalClusterExpansion
 from kmcpy.models.external.delta_e import (
     ExternalDeltaEModel,
 )

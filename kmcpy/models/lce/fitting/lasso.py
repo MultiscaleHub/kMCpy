@@ -13,7 +13,7 @@ import numpy as np
 from sklearn.linear_model import Lasso
 from sklearn.metrics import root_mean_squared_error
 
-from kmcpy.models.parameters import LCEParameters
+from kmcpy.models.lce.parameters import LCEParameters
 
 logger = logging.getLogger(__name__)
 

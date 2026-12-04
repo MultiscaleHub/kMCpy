@@ -44,7 +44,7 @@ import numpy as np
 
 from kmcpy.event import Event, EventLibrary
 from kmcpy.models.base import BarrierModel, CompiledRates
-from kmcpy.models.rule_barrier_rates import RuleBatchRates
+from kmcpy.models.rule.kernel import RuleBatchRates
 from kmcpy.structure.cluster import Cluster, ClusterMatcher
 from kmcpy.structure.species import normalize_species, species_equivalent
 from kmcpy.structure.state import SimulationState

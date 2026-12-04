@@ -10,14 +10,14 @@ method; ``register_model`` (``kmcpy.register_model``) adds your own model types.
 """
 
 from .base import BarrierModel, Model, PropertyModel, RateModel
-from .basis import ChebyshevBasis
-from .local_cluster_space import LocalClusterSpace
-from .local_cluster_expansion import LocalClusterExpansion
-from .rule_barrier_model import BarrierRule, RuleBarrierModel
+from .lce.basis import ChebyshevBasis
+from .lce.cluster_space import LocalClusterSpace
+from .lce.expansion import LocalClusterExpansion
+from .rule.model import BarrierRule, RuleBarrierModel
 from .external import ExternalSiteMapping
 from .external import ExternalDeltaEModel, ExternalPropertyModel, MappedOccupationChange
-from .lce_barrier_model import LCEBarrierModel
-from .fitting.report import FitReport
+from .lce.barrier_model import LCEBarrierModel
+from .lce.fitting.report import FitReport
 
 __all__ = [
     "Model",

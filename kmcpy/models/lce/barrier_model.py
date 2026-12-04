@@ -15,10 +15,10 @@ import numpy as np
 
 from kmcpy.models.base import BarrierModel, CompiledRates, Model, PropertyModel, MODEL_FILETYPE, require_model_type
 from kmcpy.models.registry import model_class_for_payload
-from kmcpy.models.lce_batch_rates import LCEBatchRates
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
-from kmcpy.models.local_cluster_space import LocalClusterSpace, center_site_index, cluster_cutoff_list
-from kmcpy.models.fitting.report import FitReport
+from kmcpy.models.lce.batch_rates import LCEBatchRates
+from kmcpy.models.lce.expansion import LocalClusterExpansion
+from kmcpy.models.lce.cluster_space import LocalClusterSpace, center_site_index, cluster_cutoff_list
+from kmcpy.models.lce.fitting.report import FitReport
 from kmcpy.event import Event
 from kmcpy.event.hop_events import hop_target_labels
 from kmcpy.structure.local_lattice_structure import LocalLatticeStructure

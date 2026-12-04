@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 import kmcpy
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+from kmcpy.models.lce.expansion import LocalClusterExpansion
 from kmcpy.structure.local_structure_enumerator import (
     LocalStructureEnumerator,
 )

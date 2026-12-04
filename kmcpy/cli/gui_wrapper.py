@@ -31,11 +31,11 @@ except ImportError:
 
 from kmcpy.simulator.simulation import Simulation
 from kmcpy.structure.lattice_structure import LatticeStructure
-from kmcpy.models.lce_barrier_model import LCEBarrierModel
-from kmcpy.models.parameters import LCEParameters
+from kmcpy.models.lce.barrier_model import LCEBarrierModel
+from kmcpy.models.lce.parameters import LCEParameters
 from kmcpy.event.hop_events import HopEvents
 from kmcpy.io.cif import load_labeled_structure_from_cif
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
+from kmcpy.models.lce.expansion import LocalClusterExpansion
 from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
 import kmcpy._version
 

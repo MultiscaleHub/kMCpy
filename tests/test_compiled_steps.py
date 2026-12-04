@@ -132,9 +132,9 @@ def test_compiled_steps_match_python_steps(lattice, tmp_path, monkeypatch, rate_
 @pytest.mark.parametrize("shared_space", [False, True])
 def test_lce_rates_are_identical_on_every_correlation_path(lattice, monkeypatch, shared_space):
     """Shared or separate correlations, bit masks or gathered site values, with or without the rate table."""
-    import kmcpy.models.lce_batch_rates as batch_module
-    import kmcpy.models.local_cluster_expansion as lce_module
-    from kmcpy.models.lce_kernels import NO_CLUSTER_MASKS
+    import kmcpy.models.lce.batch_rates as batch_module
+    import kmcpy.models.lce.expansion as lce_module
+    from kmcpy.models.lce.kernels import NO_CLUSTER_MASKS
 
     model = kmcpy.LCEBarrierModel.from_file(FILES / "input" / "model.json")
     if shared_space:

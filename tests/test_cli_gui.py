@@ -10,7 +10,7 @@ import pytest
 
 from kmcpy.cli.gui_wrapper import build_parser, run_command
 from kmcpy.event import EventLibrary, HopEvents
-from kmcpy.models.parameters import LCEParameters
+from kmcpy.models.lce.parameters import LCEParameters
 from kmcpy.simulator.results import Results
 from kmcpy.structure.lattice_structure import LatticeStructure
 

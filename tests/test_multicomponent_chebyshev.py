@@ -5,10 +5,10 @@ import numpy as np
 import pytest
 from pymatgen.core import Lattice, Structure
 
-from kmcpy.models.lce_barrier_model import LCEBarrierModel
+from kmcpy.models.lce.barrier_model import LCEBarrierModel
 
-from kmcpy.models.local_cluster_expansion import LocalClusterExpansion
-from kmcpy.models.basis import ChebyshevBasis
+from kmcpy.models.lce.expansion import LocalClusterExpansion
+from kmcpy.models.lce.basis import ChebyshevBasis
 from kmcpy.structure.lattice_structure import LatticeStructure
 from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
 from kmcpy.structure import LocalStructureEnumerator
