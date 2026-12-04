@@ -15,7 +15,7 @@ from kmcpy.cli.main import main as kmcpy_main
 from kmcpy.models.base import MODEL_FILETYPE, RateModel
 from kmcpy.models.registry import MODEL_CLASS_REGISTRY
 from kmcpy.simulator.engine import KMCEngine
-from kmcpy.simulator.simulation import validate_simulation_input
+from kmcpy.simulator.input_file import validate_simulation_input
 
 FILES = Path(__file__).parent / "files"
 CIF = FILES / "EntryWithCollCode15546_Na4Zr2Si3O12_573K.cif"

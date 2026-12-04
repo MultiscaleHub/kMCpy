@@ -643,6 +643,11 @@ run instead of the last sample.
 
 ### Internal
 
+- Input-file code moved out of `kmcpy/simulator/simulation.py` into
+  `kmcpy/simulator/input_file.py`: the sections, `validate_simulation_input`,
+  `upgrade_input` (0.3/0.4 inputs) and the `*_spec` / `*_from_spec`
+  functions that write and read each section. `simulation.py` keeps
+  `Simulation`, `run_seeds` and the resolution of the slots.
 - One `kmcpy.registry.Registry` (a `dict` with `register`, `load` and
   `name_of`) behind the model types (`MODEL_CLASS_REGISTRY`), the events
   types (`EVENT_GENERATORS`, now with `"hop"` listed like the built-in

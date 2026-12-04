@@ -9,7 +9,7 @@ from typing import Sequence
 from monty.serialization import dumpfn
 
 from kmcpy.io.files import load_raw_data
-from kmcpy.simulator.simulation import upgrade_input
+from kmcpy.simulator.input_file import upgrade_input
 
 CONVERT_DESCRIPTION = (
     "Convert a kMCpy 0.3/0.4 input file (flat Configuration fields, or "

@@ -11,7 +11,7 @@ from kmcpy.cli.sample import (
 )
 from kmcpy.io.files import load_raw_data
 from kmcpy.models import RateModel, RuleBarrierModel
-from kmcpy.simulator.simulation import validate_simulation_input
+from kmcpy.simulator.input_file import validate_simulation_input
 
 
 @pytest.mark.unit

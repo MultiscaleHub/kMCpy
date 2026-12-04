@@ -583,7 +583,7 @@ def _lattice_from_simulation(simulation: Mapping[str, Any]):
     lattice = simulation.get("lattice_structure")
     if not isinstance(lattice, Mapping) or not isinstance(lattice.get("structure"), Mapping):
         return None
-    from kmcpy.simulator.simulation import lattice_structure_from_spec
+    from kmcpy.simulator.input_file import lattice_structure_from_spec
 
     return lattice_structure_from_spec(lattice, Path("."))
 

@@ -13,7 +13,7 @@ from kmcpy.cli.main import main as kmcpy_main
 from kmcpy.io.files import load_raw_data
 from kmcpy.simulator import SimulationSettings
 from kmcpy.simulator.results import RESULTS_FILETYPE, RESULTS_FORMAT_VERSION
-from kmcpy.simulator.simulation import upgrade_input
+from kmcpy.simulator.input_file import upgrade_input
 from kmcpy.simulator.tracker import CallbackExecutionError
 from kmcpy.structure import Occupation
 
