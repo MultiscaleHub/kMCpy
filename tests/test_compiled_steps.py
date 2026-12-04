@@ -132,7 +132,7 @@ def test_compiled_steps_match_python_steps(lattice, tmp_path, monkeypatch, rate_
 @pytest.mark.parametrize("shared_space", [False, True])
 def test_lce_rates_are_identical_on_every_correlation_path(lattice, monkeypatch, shared_space):
     """Shared or separate correlations, bit masks or gathered site values, with or without the rate table."""
-    import kmcpy.models.lce.batch_rates as batch_module
+    from kmcpy.models.lce.kernels import LCEKernelInputs
     import kmcpy.models.lce.expansion as lce_module
     from kmcpy.models.lce.kernels import NO_CLUSTER_MASKS
 
@@ -168,7 +168,7 @@ def test_lce_rates_are_identical_on_every_correlation_path(lattice, monkeypatch,
         events=kmc.event_lib.events, event_indices=events, settings=kmc.settings, state=kmc.state
     )
     np.testing.assert_array_equal(python_rates, reference)
-    monkeypatch.setattr(batch_module, "_same_correlations", lambda a, b: False)
+    monkeypatch.setattr(LCEKernelInputs, "same_correlations", lambda self, other: False)
     np.testing.assert_array_equal(rates(table=False), reference)
     monkeypatch.setattr(lce_module, "binary_cluster_masks", lambda *args: NO_CLUSTER_MASKS)
     np.testing.assert_array_equal(rates(table=False), reference)

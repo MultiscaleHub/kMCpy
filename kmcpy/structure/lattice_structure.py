@@ -12,7 +12,7 @@ from kmcpy.structure.species import (
     species_equivalent,
     species_label,
 )
-from kmcpy.structure.sites import ATOM_SITE_TOLERANCE, assign_atoms_to_sites
+from kmcpy.structure.sites import ATOM_SITE_TOLERANCE, assign_atoms_to_sites, check_supercell_shape
 
 logger = logging.getLogger(__name__) 
 
@@ -59,7 +59,7 @@ class LatticeStructure:
             template_structure, site_mapping
         )
         self.template_structure = template_structure
-        self.supercell_shape = _supercell_shape(supercell_shape)
+        self.supercell_shape = check_supercell_shape(supercell_shape)
 
         mapping = AllowedSpecies(site_mapping)
         # Plain {label: [labels]} for every template species; fixed species map to themselves.
@@ -121,7 +121,7 @@ class LatticeStructure:
                 "scaling_matrix must be an int, three ints, or a diagonal 3x3 matrix; "
                 f"got {scaling_matrix!r}"
             )
-        shape = _supercell_shape(shape)
+        shape = check_supercell_shape(shape)
         supercell_shape = tuple(a * b for a, b in zip(self.supercell_shape, shape))
         if not in_place:
             return LatticeStructure(
@@ -378,13 +378,6 @@ class LatticeStructure:
     @classmethod
     def from_file(cls, filename: str | Path) -> "LatticeStructure":
         return cls.from_dict(loadfn(str(filename), cls=None))
-
-
-def _supercell_shape(values: Sequence[int]) -> tuple[int, int, int]:
-    shape = tuple(int(value) for value in values)
-    if len(shape) != 3 or any(value <= 0 for value in shape):
-        raise ValueError("supercell_shape must contain three positive integers")
-    return shape
 
 
 def _ordered_template_and_mapping(

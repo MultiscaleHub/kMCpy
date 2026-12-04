@@ -172,9 +172,17 @@ def kmc_supercell_sites(
     """
     lattice, translations, cells = _supercell_frame(structure, scaling_matrix)
     cart = structure.cart_coords[:, None, :] + dot_rows(translations, lattice.matrix)[None, :, :]
-    frac = _wrapped_frac(cart.reshape(-1, 3), lattice)
+    frac = _wrap_frac(dot_rows(cart.reshape(-1, 3), lattice.inv_matrix))
     unit_site = np.repeat(np.arange(len(structure)), len(translations))
     return lattice, frac, unit_site, np.tile(cells, (len(structure), 1))
+
+
+def check_supercell_shape(shape: Sequence[int]) -> tuple[int, int, int]:
+    """``shape`` as a tuple of three positive integers (repetitions along a, b, c)."""
+    values = tuple(int(value) for value in shape)
+    if len(values) != 3 or any(value <= 0 for value in values):
+        raise ValueError(f"supercell_shape must be three positive integers, got {tuple(shape)}")
+    return values
 
 
 def kmc_supercell_frac_coords(structure: Structure, scaling_matrix, sites) -> np.ndarray:
@@ -186,7 +194,7 @@ def kmc_supercell_frac_coords(structure: Structure, scaling_matrix, sites) -> np
     lattice, translations, _ = _supercell_frame(structure, scaling_matrix)
     unit, cell = np.divmod(np.asarray(sites, dtype=np.int64), len(translations))
     cart = structure.cart_coords[unit] + dot_rows(translations, lattice.matrix)[cell]
-    return _wrapped_frac(cart, lattice)
+    return _wrap_frac(dot_rows(cart, lattice.inv_matrix))
 
 
 def _supercell_frame(structure: Structure, scaling_matrix) -> tuple[Lattice, np.ndarray, np.ndarray]:
@@ -200,10 +208,13 @@ def _supercell_frame(structure: Structure, scaling_matrix) -> tuple[Lattice, np.
     return lattice, translations, cells
 
 
-def _wrapped_frac(cart: np.ndarray, lattice: Lattice) -> np.ndarray:
-    frac = dot_rows(cart, lattice.inv_matrix)
-    # Twice, as pymatgen does: np.mod(-1e-17, 1) is 1.0, and only a second mod makes it 0.
-    return np.mod(np.mod(frac, 1), 1)
+def _wrap_frac(frac_coords) -> np.ndarray:
+    """Fractional coordinates wrapped into ``[0, 1)``.
+
+    Twice, as pymatgen does: ``np.mod(-1e-17, 1)`` is 1.0, and only a second
+    mod makes it 0.
+    """
+    return np.mod(np.mod(np.asarray(frac_coords, dtype=float), 1), 1)
 
 
 def dot_rows(rows: np.ndarray, matrix: np.ndarray) -> np.ndarray:
@@ -318,13 +329,6 @@ class PeriodicSiteLocator:
             close = pairs[np.linalg.norm(delta @ self.lattice.matrix, axis=1) <= self.tol]
             np.minimum.at(representative, close.max(axis=1), close.min(axis=1))
         return representative
-
-
-def _wrap_frac(frac_coords) -> np.ndarray:
-    """Fractional coordinates wrapped into ``[0, 1)``."""
-    wrapped = np.mod(np.asarray(frac_coords, dtype=float), 1.0)
-    wrapped[wrapped >= 1.0] = 0.0  # np.mod(-1e-17, 1.0) == 1.0
-    return wrapped
 
 
 __all__ = [

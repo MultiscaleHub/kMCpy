@@ -18,7 +18,7 @@ from pymatgen.core import Structure
 from kmcpy.event.library import EventLibrary, index_dtype
 from kmcpy.event.periodic import PeriodicEventLayout
 from kmcpy.structure.active_site_order import ActiveSiteOrder
-from kmcpy.structure.species import AllowedSpecies, species_label
+from kmcpy.structure.species import AllowedSpecies, species_label, species_tokens
 from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
 from kmcpy.structure.cluster import Cluster, ClusterMatcher
 
@@ -36,16 +36,9 @@ logger = logging.getLogger(__name__)
 HOP_TRANSLATIONS_PER_BLOCK = 2_000_000
 
 
-def _species_tokens(site) -> set[str]:
-    """Species strings of ``site``: with and without oxidation state, and the element."""
-    tokens = {str(site.species_string)}
-    for specie in site.species.keys():
-        tokens.add(str(specie))
-        for name in ("symbol", "element"):
-            value = getattr(specie, name, None)
-            if value is not None:
-                tokens.add(str(value))
-    return tokens
+def _site_species_tokens(site) -> set[str]:
+    """``species_tokens`` of every species on ``site``, and its species string."""
+    return {site.species_string}.union(*(species_tokens(specie) for specie in site.species))
 
 
 def _environment_signature(neighbors: list[dict]) -> tuple[tuple[str, int], ...]:
@@ -93,7 +86,7 @@ def _active_unit_ranks(lattice_structure: LatticeStructure, n_units: int) -> np.
     return ranks
 
 
-def _periodic_library(lattice_structure, units, offsets, order=None) -> EventLibrary | None:
+def periodic_library(lattice_structure, units, offsets, order=None) -> EventLibrary | None:
     """A periodic library of these templates (compact unit sites), or ``None`` if the supercell is too small.
 
     ``order`` is the active-site order the indices refer to (by default the
@@ -255,7 +248,7 @@ class HopEvents:
                 starts = np.concatenate([template_units[:, 0:1], template_offsets[:, 0]], axis=1)
                 keep = [tuple(end) > tuple(start) for end, start in zip(ends.tolist(), starts.tolist())]
                 template_units, template_offsets = template_units[keep], template_offsets[keep]
-            event_lib = _periodic_library(lattice_structure, ranks[template_units], template_offsets)
+            event_lib = periodic_library(lattice_structure, ranks[template_units], template_offsets)
             if event_lib is not None:
                 logger.info(
                     "Generated %d hop-centered events for hop %s (%d templates)",
@@ -319,12 +312,12 @@ class HopEvents:
             is_start = [site.properties.get("label") == self.site for site in cell]
             is_target = [site.properties.get("label") in target_labels for site in cell]
         else:
-            is_start = is_target = [bool(_species_tokens(site) & set(mobile_species)) for site in cell]
+            is_start = is_target = [bool(_site_species_tokens(site) & set(mobile_species)) for site in cell]
         starts = [index for index, flag in enumerate(is_start) if flag]
 
         cutoffs = self.cutoffs
         if cutoffs is None:
-            mobile_in_cell = sorted({site.species_string for site in cell if _species_tokens(site) & set(mobile_species)})
+            mobile_in_cell = sorted({site.species_string for site in cell if _site_species_tokens(site) & set(mobile_species)})
             if not mobile_in_cell:
                 raise ValueError(f"No mobile species found in structure for requested mobile_species={mobile_species}")
             cutoffs = {
@@ -362,7 +355,7 @@ class HopEvents:
                 template_offsets.append(np.vstack([np.zeros((1, 3), dtype=np.int64), neighbor_images[target:target + 1], neighbor_images]))
         regular = template_units and len({len(row) for row in template_units}) == 1
         if regular and _active_unit_ranks(lattice_structure, len(lattice_structure.template_structure)) is not None:
-            event_lib = _periodic_library(
+            event_lib = periodic_library(
                 lattice_structure, np.asarray(template_units), np.stack(template_offsets), event_order
             )
             if event_lib is not None:

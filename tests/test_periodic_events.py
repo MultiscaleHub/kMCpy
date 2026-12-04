@@ -30,7 +30,7 @@ def nasicon(shape):
 def as_arrays(events, lattice, monkeypatch):
     """The events of ``events`` generated as arrays (no templates)."""
     with monkeypatch.context() as patch:
-        patch.setattr(hop_events, "_periodic_library", lambda *args, **kwargs: None)
+        patch.setattr(hop_events, "periodic_library", lambda *args, **kwargs: None)
         return events.generate(lattice)
 
 

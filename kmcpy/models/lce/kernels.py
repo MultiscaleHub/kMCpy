@@ -45,6 +45,13 @@ class LCEKernelInputs(NamedTuple):
     keci: np.ndarray
     empty_cluster: float
 
+    def same_correlations(self, other: "LCEKernelInputs") -> bool:
+        """Whether both parts compute the same correlation vector (the same cluster space)."""
+        return self.correlation_count == other.correlation_count and all(
+            np.array_equal(getattr(self, name), getattr(other, name))
+            for name in ("orbit_offsets", "cluster_offsets", "sites", "basis", "site_basis_values", "cluster_masks")
+        )
+
     @classmethod
     def empty(cls) -> "LCEKernelInputs":
         """Placeholder inputs for an absent submodel (evaluates to zero terms)."""

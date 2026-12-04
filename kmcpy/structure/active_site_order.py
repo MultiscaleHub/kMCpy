@@ -16,6 +16,7 @@ from pymatgen.core import Lattice, Structure
 from kmcpy.structure.sites import (
     ATOM_SITE_TOLERANCE,
     assign_atoms_to_sites,
+    check_supercell_shape,
     nearest_image_vectors,
     kmc_supercell_frac_coords, kmc_supercell_sites,
     make_kmc_supercell,
@@ -88,7 +89,7 @@ class ActiveSiteOrder(MSONable):
         supercell_shape: Sequence[int] | None = None,
     ) -> "ActiveSiteOrder":
         """Build an active-site order from a full template and site mapping."""
-        shape = _normalize_supercell_shape(supercell_shape)
+        shape = check_supercell_shape(supercell_shape if supercell_shape is not None else (1, 1, 1))
         allowed_species = AllowedSpecies(site_mapping).allowed_species_by_site(template_structure)
         primitive_active_indices = tuple(index for index, allowed in enumerate(allowed_species) if len(allowed) > 1)
         if not primitive_active_indices:
@@ -467,19 +468,6 @@ class ActiveSites:
     @property
     def volume(self) -> float:
         return float(self.lattice.volume)
-
-
-def _normalize_supercell_shape(
-    supercell_shape: Sequence[int] | None,
-) -> tuple[int, int, int]:
-    if supercell_shape is None:
-        return (1, 1, 1)
-    shape = tuple(int(value) for value in supercell_shape)
-    if len(shape) != 3:
-        raise ValueError("supercell_shape must contain three integers")
-    if any(value <= 0 for value in shape):
-        raise ValueError("supercell_shape values must be positive")
-    return shape
 
 
 def make_supercell_with_properties(
