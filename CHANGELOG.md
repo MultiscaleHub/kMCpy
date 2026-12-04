@@ -643,6 +643,11 @@ run instead of the last sample.
 
 ### Internal
 
+- `kmcpy/simulator/results.py` is split: `results.py` keeps `Results`,
+  `result_file.py` has the HDF5 layout, `ResultsWriter` /
+  `LatticeResultsWriter` and the readers, and `trajectory.py` has
+  `Trajectory`. `kmcpy.simulator.Results` and `kmcpy.simulator.Trajectory`
+  are unchanged; result files are the same.
 - Input-file code moved out of `kmcpy/simulator/simulation.py` into
   `kmcpy/simulator/input_file.py`: the sections, `validate_simulation_input`,
   `upgrade_input` (0.3/0.4 inputs) and the `*_spec` / `*_from_spec`

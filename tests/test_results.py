@@ -12,7 +12,7 @@ import kmcpy
 from kmcpy.cli.main import main as kmcpy_main
 from kmcpy.io.files import load_raw_data
 from kmcpy.simulator import SimulationSettings
-from kmcpy.simulator.results import RESULTS_FILETYPE, RESULTS_FORMAT_VERSION
+from kmcpy.simulator.result_file import RESULTS_FILETYPE, RESULTS_FORMAT_VERSION
 from kmcpy.simulator.input_file import upgrade_input
 from kmcpy.simulator.tracker import CallbackExecutionError
 from kmcpy.structure import Occupation
@@ -238,7 +238,7 @@ def test_stopped_run_keeps_what_was_written(supercell, tmp_path):
 
 @pytest.mark.integration
 def test_write_interval_sets_how_often_the_file_is_written(supercell, tmp_path, monkeypatch):
-    from kmcpy.simulator.results import ResultsWriter
+    from kmcpy.simulator.result_file import ResultsWriter
 
     writes = []
     append = ResultsWriter.append_series
@@ -379,7 +379,7 @@ def test_convert_command_writes_a_current_input(tmp_path):
 @pytest.mark.unit
 def test_shared_writer_has_no_lattice_parts(tmp_path):
     from kmcpy.simulator import SimulationSettings
-    from kmcpy.simulator.results import ResultsWriter
+    from kmcpy.simulator.result_file import ResultsWriter
 
     writer = ResultsWriter(tmp_path / "shared.h5", settings=SimulationSettings(temperature=300, kmc_passes=1), simulation={})
     writer.append_series({"time": [1.0], "msd": [2.0]})

@@ -116,6 +116,6 @@ with h5py.File("nasicon.h5") as f:
 
 The file attributes hold the random seed, the versions of kMCpy and its
 libraries, and `complete`. The full layout is in the
-[`results`][kmcpy.simulator.results] module documentation.
+[`result_file`][kmcpy.simulator.result_file] module documentation.
 
 Next: [Analyze Results](analysis.md).

@@ -29,15 +29,14 @@ from kmcpy.simulator.property import (
     should_trigger,
     validate_schedule,
 )
-from kmcpy.simulator.results import (
+from kmcpy.simulator.result_file import (
     RESULT_UNITS,
     SERIES_FIELDS,
-    Results,
     LatticeResultsWriter,
-    Trajectory,
-    _ArraySource,
     read_series_and_properties,
 )
+from kmcpy.simulator.results import Results
+from kmcpy.simulator.trajectory import ArraySource, Trajectory
 from kmcpy.simulator.transport import BLOCK_FIELDS, TransportSystem
 from kmcpy.event import event_direction
 from kmcpy.event.direction import INVALID_STATE
@@ -573,7 +572,7 @@ class Tracker:
         trajectory = None
         if self.keyframe_interval is not None:
             if self.writer is not None:
-                source = _ArraySource(path=self.writer.path)
+                source = ArraySource(path=self.writer.path)
             else:
                 arrays = {
                     "keyframe_step": np.array([frame[0] for frame in self._keyframes], dtype=np.int64),
@@ -584,7 +583,7 @@ class Tracker:
                     blocks = self._events_in_memory
                     arrays["event"] = np.concatenate([b[0] for b in blocks]) if blocks else np.zeros(0, np.int32)
                     arrays["time"] = np.concatenate([b[1] for b in blocks]) if blocks else np.zeros(0)
-                source = _ArraySource(arrays)
+                source = ArraySource(arrays)
             trajectory = Trajectory(
                 source,
                 keyframe_interval=self.keyframe_interval,

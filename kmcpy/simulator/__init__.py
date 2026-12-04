@@ -31,10 +31,14 @@ def __getattr__(name):
         from kmcpy.simulator.simulation import Simulation
 
         return Simulation
-    if name in ("Results", "Trajectory"):
-        from kmcpy.simulator import results
+    if name == "Results":
+        from kmcpy.simulator.results import Results
 
-        return getattr(results, name)
+        return Results
+    if name == "Trajectory":
+        from kmcpy.simulator.trajectory import Trajectory
+
+        return Trajectory
     if name == "EnsembleResults":
         from kmcpy.simulator.ensemble import EnsembleResults
 

@@ -14,6 +14,8 @@ import pytest
     "kmcpy.simulator",
     "kmcpy.simulator.engine",
     "kmcpy.simulator.results",
+    "kmcpy.simulator.result_file",
+    "kmcpy.simulator.trajectory",
     "kmcpy.simulator.settings",
     "kmcpy.simulator.transport",
     "kmcpy.simulator.ensemble",

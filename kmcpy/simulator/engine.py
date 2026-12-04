@@ -29,7 +29,8 @@ from kmcpy.models.base import RateModel
 from kmcpy.simulator.compiled_steps import CompiledSteps
 from kmcpy.simulator.property import PropertyPlan
 from kmcpy.simulator.rate_sums import RateSums
-from kmcpy.simulator.results import LatticeResultsWriter, Results
+from kmcpy.simulator.result_file import LatticeResultsWriter
+from kmcpy.simulator.results import Results
 from kmcpy.simulator.tracker import Tracker
 
 if TYPE_CHECKING:
@@ -212,7 +213,7 @@ class KMCEngine:
         """Run the equilibration and production passes; return the ``Results``.
 
         With ``output`` the results are written to that HDF5 file during the
-        run (see ``kmcpy.simulator.results``) and only the samples not yet
+        run (see ``kmcpy.simulator.result_file``) and only the samples not yet
         written are kept in memory; without it every sample stays in memory.
         """
         settings = self.settings
