@@ -6,8 +6,8 @@ and ``LocalStructureEnumerator`` describe and enumerate the environment of a
 hop; ``AllowedSpecies`` and ``LocalOrderingConvention`` fix the species and the
 order of local sites; ``Cluster``/``Orbit``/``ClusterMatcher`` are the cluster-expansion
 building blocks (the basis functions are in ``kmcpy.models``).
-``SimulationState`` (``kmcpy.structure.state``, exported by
-``kmcpy.simulator``) is the occupation of a run with its time and step. Lower-level helpers stay in their modules
+The occupation of a run with its time and step is
+``kmcpy.simulator.SimulationState``. Lower-level helpers stay in their modules
 (``kmcpy.structure.sites``, ``.neighbors``, ...).
 """
 

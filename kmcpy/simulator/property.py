@@ -24,7 +24,7 @@ from kmcpy.units import (
 )
 
 if TYPE_CHECKING:
-    from kmcpy.structure.state import SimulationState
+    from kmcpy.simulator.state import SimulationState
 
 
 BUILTIN_PROPERTY_FIELDS = (

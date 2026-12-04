@@ -40,7 +40,7 @@ from kmcpy.event.direction import INVALID_STATE
 from kmcpy.structure.sites import nearest_image_vectors
 
 if TYPE_CHECKING:
-    from kmcpy.structure.state import SimulationState
+    from kmcpy.simulator.state import SimulationState
 
 logger = logging.getLogger(__name__)
 

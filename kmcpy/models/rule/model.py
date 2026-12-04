@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Optional, Sequence
 
 import numpy as np
 
@@ -47,7 +47,9 @@ from kmcpy.models.base import BarrierModel, CompiledRates
 from kmcpy.models.rule.kernel import RuleBatchRates
 from kmcpy.structure.cluster import Cluster, ClusterMatcher
 from kmcpy.structure.species import normalize_species, species_equivalent
-from kmcpy.structure.state import SimulationState
+
+if TYPE_CHECKING:
+    from kmcpy.simulator.state import SimulationState
 
 logger = logging.getLogger(__name__)
 

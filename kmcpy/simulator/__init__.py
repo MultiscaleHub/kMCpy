@@ -11,7 +11,7 @@ simulation runs.
 
 from kmcpy.simulator.settings import SimulationSettings
 from kmcpy.simulator.transport import TransportEstimate, TransportSystem
-from kmcpy.structure.state import SimulationState
+from kmcpy.simulator.state import SimulationState
 
 __all__ = [
     "Simulation",

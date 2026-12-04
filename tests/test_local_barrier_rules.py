@@ -12,7 +12,7 @@ import kmcpy
 from kmcpy.event import HopEvent
 from kmcpy.models import BarrierRule, RuleBarrierModel
 from kmcpy.structure import Occupation
-from kmcpy.structure.state import SimulationState
+from kmcpy.simulator.state import SimulationState
 from tests.helpers import make_state
 
 FILES = Path(__file__).parent / "files"

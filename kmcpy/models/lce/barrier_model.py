@@ -23,10 +23,10 @@ from kmcpy.event import Event
 from kmcpy.event.hop_events import hop_target_labels
 from kmcpy.structure.local_lattice_structure import LocalLatticeStructure
 from kmcpy.structure.species import species_label
-from kmcpy.structure.state import SimulationState
 
 if TYPE_CHECKING:
     from kmcpy.simulator.settings import SimulationSettings
+    from kmcpy.simulator.state import SimulationState
 
 logger = logging.getLogger(__name__)
 
@@ -351,14 +351,14 @@ class LCEBarrierModel(BarrierModel):
             for index, event in enumerate(event_library.events)
         ]
 
-    def initialize_state(self, *, state: SimulationState, event_library=None, settings=None) -> None:
+    def initialize_state(self, *, state: "SimulationState", event_library=None, settings=None) -> None:
         """Initialize both parts, and the batched rates when both are plain LCEs."""
         for model in (self.kra_model, self.delta_e_model):
             if model is not None:
                 model.initialize_state(state=state, event_library=event_library, settings=settings)
         self._batch_rates = LCEBatchRates.build(self, event_library=event_library, state=state)
 
-    def apply_event(self, *, event: Event, state: SimulationState) -> None:
+    def apply_event(self, *, event: Event, state: "SimulationState") -> None:
         """Commit an accepted event to both parts and the batched rates."""
         for model in (self.kra_model, self.delta_e_model):
             if model is not None:
@@ -367,7 +367,7 @@ class LCEBarrierModel(BarrierModel):
         if batch is not None:
             batch.apply_event(event, state)
 
-    def compute_barriers(self, *, events, event_indices, settings, state: SimulationState) -> np.ndarray:
+    def compute_barriers(self, *, events, event_indices, settings, state: "SimulationState") -> np.ndarray:
         """Barriers ``E_KRA + Delta E / 2`` in meV of events that can happen from ``state``."""
         event_indices = np.asarray(event_indices, dtype=np.int64)
         barriers = np.asarray(
@@ -380,7 +380,7 @@ class LCEBarrierModel(BarrierModel):
             barriers = barriers + delta_e / 2
         return barriers
 
-    def compute_rates(self, *, events, event_indices, settings: "SimulationSettings", state: SimulationState) -> np.ndarray:
+    def compute_rates(self, *, events, event_indices, settings: "SimulationSettings", state: "SimulationState") -> np.ndarray:
         """Rates in Hz (see ``RateModel.compute_rates``).
 
         When both parts are plain ``LocalClusterExpansion`` objects and

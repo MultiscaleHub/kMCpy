@@ -36,6 +36,7 @@ and model, event and initial-state files from before still load.
 | `Event`, `mobile_ion_indices`, `local_env_indices` | `HopEvent`, `mobile_site_indices`, `local_site_indices` |
 | `EventLib` | `EventLibrary` |
 | `kmcpy.models.local_cluster_space`, `local_cluster_expansion`, `lce_barrier_model`, `basis`, `parameters`, `fitting`, `rule_barrier_model` | `kmcpy.models.lce.cluster_space`, `lce.expansion`, `lce.barrier_model`, `lce.basis`, `lce.parameters`, `lce.fitting`, `kmcpy.models.rule.model` (or import from `kmcpy.models`) |
+| `kmcpy.structure.state.SimulationState` | `kmcpy.simulator.SimulationState` (`kmcpy.simulator.state`) |
 | `kmcpy.event.base`, `kmcpy.event.generators`, `kmcpy.event.hop` | `kmcpy.event.event` (`HopEvent`), `kmcpy.event.library` (`EventLibrary`), `kmcpy.event.hop_events` (`HopEvents`), `kmcpy.event.registry`, `kmcpy.event.direction` (or import from `kmcpy.event`) |
 | `EventGenerator().generate_events(structure_file=, local_env_cutoff_dict=, mobile_ion_identifiers=("Na1", "Na2"), ...)` | `HopEvents(cutoffs=, site="Na1").generate(lattice_structure)` |
 | `LocalClusterExpansion.fit_data(correlation_matrix, targets, ...)` | `fit_correlations(correlation_matrix, targets, ...)` |
@@ -643,6 +644,9 @@ run instead of the last sample.
 
 ### Internal
 
+- `SimulationState` moved from `kmcpy/structure/state.py` to
+  `kmcpy/simulator/state.py`: it is the state of a run, not a structure.
+  Models refer to it only in type hints.
 - `PropertySpec` checks itself when made (callable, schedule,
   `max_records`, reserved names, the default name) and appends its own
   records (`append_record`); `make_property_spec`, `validate_max_records`,

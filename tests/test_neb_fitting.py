@@ -10,7 +10,7 @@ import kmcpy
 from kmcpy.simulator.engine import KMCEngine
 from kmcpy import LCEBarrierModel, NEBEntry
 from kmcpy.models.lce.expansion import LocalClusterExpansion
-from kmcpy.structure.state import SimulationState
+from kmcpy.simulator.state import SimulationState
 from kmcpy.structure import LocalStructureEnumerator, LocalLatticeStructure, Occupation
 from kmcpy.io.neb import match_neb_entry, neb_correlations
 

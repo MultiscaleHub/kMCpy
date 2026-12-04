@@ -81,7 +81,7 @@ from kmcpy.simulator.input_file import (
     validate_simulation_input,
 )
 from kmcpy.simulator.settings import SETTING_NAMES, SimulationSettings
-from kmcpy.structure.state import SimulationState
+from kmcpy.simulator.state import SimulationState
 from kmcpy.structure.lattice_structure import LatticeStructure
 from kmcpy.structure.occupation import Occupation
 
