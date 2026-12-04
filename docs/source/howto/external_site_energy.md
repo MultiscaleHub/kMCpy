@@ -388,8 +388,7 @@ delta_e_model.to("delta_e.json")
 ```
 
 At runtime, kMCpy resolves `runtime_ref`, `delta_ref` (or `energy_ref`), and
-`apply_ref` from their import paths. Model files from before 0.5
-(`SiteEnergyModel`, `compute_ref`, `site_mapping`) still load.
+`apply_ref` from their import paths.
 
 ## Total Energies Only
 

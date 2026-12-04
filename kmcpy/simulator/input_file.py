@@ -205,8 +205,8 @@ def model_from_spec(spec: Any, base: Path) -> Any:
     if isinstance(spec, Mapping) and "type" in spec and "file" not in spec:
         options = {key: value for key, value in spec.items() if key != "type"}
         return model_class_for_type(spec["type"]).from_dict(options)
-    if isinstance(spec, Mapping) and "file" in spec:
-        return Model.load(resolve_path(spec["file"], base), model_type=spec.get("type"))
+    if isinstance(spec, Mapping) and set(spec) == {"file"}:
+        return Model.load(resolve_path(spec["file"], base))
     return _component_from_spec(spec, None, base)
 
 

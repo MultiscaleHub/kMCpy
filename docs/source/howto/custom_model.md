@@ -117,9 +117,11 @@ kMCpy follows Monty-style serialization:
 
 - `as_dict()` returns structured data,
 - `from_dict(...)` restores the object,
-- `to("model.json")` writes the model,
-- `kmcpy.models.Model.load("model.json")` loads a model file of any
-  registered type.
+- `to("model.json")` writes the model file: the `as_dict()` payload with a
+  header (`filetype: kmcpy.model_file`, `format_version`, and `model_type`
+  if the class sets `MODEL_TYPE`),
+- `kmcpy.models.Model.load("model.json")` loads a model file of any class:
+  the registered `model_type`, else `@module`/`@class`.
 
 For reusable public models, add tests that cover serialization, rates, and a
 short `Simulation(...).run()`.

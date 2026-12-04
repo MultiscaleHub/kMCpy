@@ -162,8 +162,7 @@ def test_composite_lce_model_as_dict_uses_model_file_payload():
 
     payload = model.as_dict()
 
-    assert payload["filetype"] == "kmcpy.model_file"
-    assert payload["model_type"] == "lce_barrier"
+    assert payload["@class"] == "LCEBarrierModel" and "filetype" not in payload
     assert payload["delta_e"]["lce"]["name"] == "LocalClusterExpansion"
     assert payload["delta_e"]["lce"]["target"] == "delta_e"
     assert payload["kra"]["lce"]["name"] == "LocalClusterExpansion"
@@ -196,8 +195,8 @@ def test_composite_lce_model_from_file_is_repeatable():
 
 def test_composite_lce_model_from_model_file_without_site(tmp_path):
     root = Path(__file__).parent / "files" / "input"
-    lce_payload = json.loads((root / "lce.json").read_text(encoding="utf-8"))
-    lce_model = LocalClusterExpansion.from_dict(lce_payload)
+    lce_model = LocalClusterExpansion.from_file(root / "lce.json")
+    lce_payload = lce_model.as_dict()
     orbit_fingerprints = lce_model.get_orbit_fingerprints()
     parameters = {
         "keci": [0.0] * len(orbit_fingerprints),
@@ -207,7 +206,8 @@ def test_composite_lce_model_from_model_file_without_site(tmp_path):
     }
     model_data = {
         "filetype": "kmcpy.model_file",
-        "model_type": "composite_lce",
+        "format_version": 1,
+        "model_type": "lce_barrier",
         "kra": {
             "lce": lce_payload,
             "parameters": parameters,
@@ -300,18 +300,10 @@ def test_local_cluster_expansion_declares_unset_fields():
     assert "Number of orbits: 0" in str(model)
 
 
-def test_local_cluster_expansion_payload_migration():
+def test_local_cluster_expansion_rejects_unknown_payload_keys():
     root = Path(__file__).parent / "files" / "input"
-    payload = json.loads((root / "lce.json").read_text())
-    reference = LocalClusterExpansion.from_dict(payload).as_dict()
-
-    legacy = dict(payload)
-    legacy["MigrationUnit_structure"] = legacy.pop("migration_unit_structure", None) or legacy.pop(
-        "MigrationUnit_structure"
-    )
-    legacy["clusters"] = [{"unused": True}]
-    assert LocalClusterExpansion.from_dict(legacy).as_dict() == reference
-
-    with pytest.warns(UserWarning, match=r"unknown LocalClusterExpansion payload keys: \['surprise'\]"):
-        model = LocalClusterExpansion.from_dict({**payload, "surprise": 1})
-    assert not hasattr(model, "surprise")
+    payload = LocalClusterExpansion.from_file(root / "lce.json").as_dict()
+    assert LocalClusterExpansion.from_dict(payload).as_dict() == payload
+    for key in ("MigrationUnit_structure", "surprise"):  # the first one from before 0.5
+        with pytest.raises(ValueError, match=rf"Unknown LocalClusterExpansion payload keys: \['{key}'\]"):
+            LocalClusterExpansion.from_dict({**payload, key: 1})

@@ -54,13 +54,17 @@ model.add_count_rule(name="crowded", species="Na", min_count=3, barrier=450.0)
 model.to("model.json")
 ```
 
-The file carries Monty metadata, so `Model.load(...)` and the simulation
-runner dispatch to `RuleBarrierModel` without a separate `model_type` field:
+The file has the model-file header (`filetype`, `format_version`,
+`model_type`), so `Model.load(...)` and the simulation runner find
+`RuleBarrierModel` from the file:
 
 ```json
 {
   "@module": "kmcpy.models.rule.model",
   "@class": "RuleBarrierModel",
+  "filetype": "kmcpy.model_file",
+  "format_version": 1,
+  "model_type": "rule_barrier",
   "default_properties": {"barrier": 300.0},
   "rules": [
     {
@@ -220,5 +224,7 @@ model = Model.load("model.json")   # finds the class from the file
 `... has the same environment as ... (up to symmetry)`
 : Two exact entries describe equivalent environments. Keep one.
 
-`pattern rules were removed in 0.5` / `rules keyed by absolute site indices`
-: The rule file is from before 0.5; see above.
+`... files written before kMCpy 0.5 do not load`
+: The model file is from kMCpy 0.4 or earlier. Rebuild the rules with this
+  version (pattern rules and rules keyed by absolute site indices no longer
+  exist; use count rules or exact entries).

@@ -8,10 +8,6 @@ from typing import Any, Mapping
 import numpy as np
 
 
-# Part names before 0.5.
-RENAMED_PARTS = {"site": "delta_e"}
-
-
 @dataclass
 class PartFit:
     """Fit of one model part (``"kra"`` or ``"delta_e"``) to NEB entries."""
@@ -51,9 +47,7 @@ class PartFit:
 
     @classmethod
     def from_dict(cls, d: Mapping[str, Any]) -> "PartFit":
-        fields = {key: d[key] for key in cls.__dataclass_fields__}
-        fields["part"] = RENAMED_PARTS.get(fields["part"], fields["part"])
-        return cls(**fields)
+        return cls(**{key: d[key] for key in cls.__dataclass_fields__})
 
 
 @dataclass
@@ -113,7 +107,7 @@ class FitReport:
     def from_dict(cls, d: Mapping[str, Any]) -> "FitReport":
         return cls(
             parts={
-                RENAMED_PARTS.get(name, name): PartFit.from_dict(part) for name, part in d["parts"].items()
+                name: PartFit.from_dict(part) for name, part in d["parts"].items()
             },
             excluded=list(d.get("excluded", [])),
         )

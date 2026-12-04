@@ -54,6 +54,7 @@ class LocalClusterExpansion(PropertyModel):
     changes sign with the direction).
     """
 
+    MODEL_TYPE = "lce"
     #: Values of ``target``.
     TARGETS = ("kra", "delta_e")
 
@@ -258,22 +259,19 @@ class LocalClusterExpansion(PropertyModel):
         "fixed_species",
         "fixed_offsets",
         "symmetry_rotations",
-        "reference_lattice",  # before 0.5; ignored
         "unit_cell",
         "hop",
         "hop_vector",
         "hop_operations",
         "hop_swaps",
     })
-    # Older payload keys: renamed, or no longer used by the model.
-    RENAMED_PAYLOAD_KEYS = {"MigrationUnit_structure": "migration_unit_structure"}
-    UNUSED_PAYLOAD_KEYS = frozenset({"clusters", "template_structure"})
-
 
     @classmethod
     def from_dict(cls, data: dict):
         """Load a LocalClusterExpansion (its cluster space) from a dictionary payload."""
-        data = cls._migrate_payload(data)
+        unknown = sorted(key for key in data if not key.startswith("@") and key not in cls.PAYLOAD_KEYS)
+        if unknown:
+            raise ValueError(f"Unknown LocalClusterExpansion payload keys: {unknown}")
         return cls(
             LocalClusterSpace.from_dict(data),
             name=data.get("name") or cls.__name__,
@@ -311,30 +309,6 @@ class LocalClusterExpansion(PropertyModel):
         space = self.cluster_space
         orbits = len(space.orbits) if space is not None and space.orbits is not None else 0
         return f"LocalClusterExpansion(orbits={orbits}, sites={space.n_sites if space is not None else 0})"
-
-    @classmethod
-    def _migrate_payload(cls, data: dict) -> dict:
-        """Rename older payload keys and drop unused ones; warn about unknown keys."""
-        migrated = {}
-        unknown = []
-        for key, value in data.items():
-            key = cls.RENAMED_PAYLOAD_KEYS.get(key, key)
-            if key.startswith("@") or key in cls.UNUSED_PAYLOAD_KEYS:
-                continue
-            if key not in cls.PAYLOAD_KEYS:
-                unknown.append(key)
-                continue
-            migrated[key] = value
-        if unknown:
-            warnings.warn(
-                f"Ignoring unknown LocalClusterExpansion payload keys: {sorted(unknown)}",
-                UserWarning,
-                stacklevel=3,
-            )
-        return migrated
-
-
-
 
     def _validate_parameter_orbits(
         self,

@@ -21,7 +21,7 @@ def _load_lce_with_latest_fit(lce_file: Path, fit_file: Path) -> LocalClusterExp
 def test_composite_model_file_validation_error(tmp_path: Path):
     invalid = tmp_path / "invalid_model_file.json"
     invalid.write_text(
-        '{"filetype": "wrong", "model_type": "composite_lce"}',
+        '{"filetype": "wrong", "model_type": "lce_barrier"}',
         encoding="utf-8",
     )
 
@@ -45,8 +45,7 @@ def test_composite_lce_model_joins_prepared_lce_models():
     model = LCEBarrierModel(delta_e_model=delta_e_model, kra_model=kra_model)
     model_data = model.as_dict()
 
-    assert model_data["filetype"] == "kmcpy.model_file"
-    assert model_data["model_type"] == "lce_barrier"
+    assert model_data["@class"] == "LCEBarrierModel"
     assert model_data["kra"]["parameters"]["keci"]
     assert model_data["delta_e"]["parameters"]["empty_cluster"] is not None
 
@@ -54,7 +53,7 @@ def test_composite_lce_model_joins_prepared_lce_models():
 @pytest.mark.unit
 def test_lce_model_type_uses_model_file_directly():
     root = Path(__file__).parent / "files" / "input"
-    model = RateModel.load(root / "lce.json", model_type="lce")
+    model = RateModel.load(root / "lce.json")
     assert isinstance(model, LocalClusterExpansion)
 
 
@@ -64,7 +63,7 @@ def test_local_barrier_model_type_is_inferred_from_model_file(tmp_path: Path):
     RuleBarrierModel.constant_barrier(300.0).to(str(model_file))
     payload = json.loads(model_file.read_text(encoding="utf-8"))
     assert payload["@class"] == "RuleBarrierModel"
-    assert "filetype" not in payload
+    assert payload["filetype"] == "kmcpy.model_file" and payload["format_version"] == 1
     model = RateModel.load(model_file)
     assert isinstance(model, RuleBarrierModel)
 
@@ -78,7 +77,7 @@ def test_external_delta_e_model_direct_callable_type_is_inferred_from_model_file
     ).to(str(model_file))
     payload = json.loads(model_file.read_text(encoding="utf-8"))
     assert payload["@class"] == "ExternalDeltaEModel"
-    assert "filetype" not in payload
+    assert payload["filetype"] == "kmcpy.model_file" and payload["format_version"] == 1
     model = RateModel.load(model_file)
     assert isinstance(model, ExternalDeltaEModel)
 
@@ -93,6 +92,6 @@ def test_external_delta_e_model_mapped_type_is_inferred_from_model_file(tmp_path
     ).to(str(model_file))
     payload = json.loads(model_file.read_text(encoding="utf-8"))
     assert payload["@class"] == "ExternalDeltaEModel"
-    assert "filetype" not in payload
+    assert payload["filetype"] == "kmcpy.model_file" and payload["format_version"] == 1
     model = RateModel.load(model_file)
     assert isinstance(model, ExternalDeltaEModel)

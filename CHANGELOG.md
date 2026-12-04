@@ -12,7 +12,8 @@ combined.
 ### Migrating from 0.4
 
 The common changes; the entries below give the details. Input files of 0.3
-and 0.4 do not load: `kmcpy convert` converts them. Model, event and
+and 0.4 do not load: `kmcpy convert` converts them. Model files from
+before 0.5 do not load either (rebuild and refit the model); event and
 initial-state files from before still load.
 
 | 0.4 | 0.5 |
@@ -81,6 +82,18 @@ run instead of the last sample.
   the flags that described a run on the command line are removed.
   `kmcpy init` writes only the sectioned template; `--format configuration`
   is removed.
+- Model files are the model's `as_dict()` payload with a header:
+  `filetype: kmcpy.model_file`, `format_version: 1` and `model_type`
+  (`lce_barrier`, `lce`, `rule_barrier`, `external_delta_e`); `Model.load`
+  takes the class from `model_type`, else from `@module`/`@class`.
+  `LCEParameters` files have `filetype: kmcpy.lce_parameters`. Files without
+  the header (written before 0.5: the 0.4 envelope `{model_type, <type>:
+  payload}`, the old model types `composite_lce` / `local_barrier` /
+  `site_energy`, old class names and payload keys, old rule spellings,
+  `fitting_results.json` tables) raise; rebuild and refit those models.
+  Unknown keys in `LCEBarrierModel`, `LocalClusterExpansion` and rule
+  payloads raise instead of being ignored. `Model.load(..., model_type=)`
+  and the input-file form `model: {file: ..., type: ...}` are removed.
 - kMCpy 0.3/0.4 input files (flat `Configuration` files, `state:` and
   `output_dir`) do not load; `kmcpy convert old.yaml -o input.yaml`
   converts them. Input files carry `format_version: 1` (optional in
@@ -103,8 +116,7 @@ run instead of the last sample.
   which now returns an `Occupation`.
 - `SimulationState` moved to `kmcpy.structure.state` (still exported from
   `kmcpy.simulator`). `ChebyshevBasis` moved from `kmcpy.structure` to
-  `kmcpy.models` (`kmcpy.models.basis`); model files that name the old
-  module still load.
+  `kmcpy.models` (`kmcpy.models.basis`).
 - The occupation (0/1) basis is removed, with `OccupationBasis`,
   `BasisOccupation`, the `BasisFunction` base class, `get_basis` and
   `register_basis`: the cluster expansion only uses `ChebyshevBasis`, which
@@ -179,8 +191,7 @@ run instead of the last sample.
   `delta_e_fit_metadata`, `has_delta_e_model`, `build(..., delta_e=False)`
   (was `site_energy=False`), and the `"delta_e"` key in `alpha=`,
   `weights=`, `cluster_cutoffs=` and `FitReport.parts` (was `"site"`).
-  `LCEBarrierModel(...)` takes keyword arguments only. Model files and fit
-  reports with the old class names, model types and keys still load.
+  `LCEBarrierModel(...)` takes keyword arguments only.
 - `LocalClusterExpansion` has a `target`, `"kra"` (default) or `"delta_e"`.
   A `delta_e` LCE predicts the energy change for the event's current
   direction itself (before, `LCEBarrierModel` flipped the sign), and
@@ -195,9 +206,8 @@ run instead of the last sample.
   (`kmcpy.models.external.base`), for later external models. `compute_fn` / `compute_ref` /
   `compute_kwargs` are `delta_fn` / `delta_ref` / `delta_kwargs`, and
   `site_mapping=` is `external_sites=` (also on `ExternalSiteMapping`).
-  Arguments after `delta_fn` are keyword-only. Model files from before still
-  load, as does the `constant_site_energy_difference` reference (now
-  `constant_delta_e`).
+  Arguments after `delta_fn` are keyword-only. The
+  `constant_site_energy_difference` reference is now `constant_delta_e`.
 - `LocalClusterExpansion` no longer forwards its cluster space's fields and
   methods: use `lce.cluster_space.orbits`, `lce.cluster_space.match_neb_entry`,
   ... (`local_environment_hash` stays on the model).
@@ -213,9 +223,7 @@ run instead of the last sample.
   `PartFit`; `LCEBarrierModel.fit` calls it for each part) or to a
   correlation matrix and targets with `fit_correlations` (was `fit_data`,
   renamed so the name says what it takes). `kmcpy.models.fitting.lasso` has the Lasso functions
-  (`fit_lce_coefficients`, `leave_one_out_rmse`, `select_alpha`). Old
-  `fitting_results.json` files load with `LCEParameters.from_file`
-  (latest fit).
+  (`fit_lce_coefficients`, `leave_one_out_rmse`, `select_alpha`).
 - NEB reading moved from `LocalClusterSpace` to `kmcpy.io.neb`:
   `match_neb_entry(space, entry)` and `neb_correlations(space, entries)`
   (was `space.features(entries)`). Cluster and orbit building moved to

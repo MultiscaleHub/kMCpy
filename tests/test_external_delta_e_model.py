@@ -253,29 +253,6 @@ def test_delta_fn_and_energy_fn_are_exclusive():
 
 
 @pytest.mark.unit
-def test_a_site_energy_model_file_from_before_0_5_loads(hop_event, tmp_path):
-    from monty.serialization import dumpfn
-
-    old = {
-        "@module": "kmcpy.models.site_energy",
-        "@class": "SiteEnergyModel",
-        "name": "SiteEnergyModel",
-        "compute_ref": "kmcpy.models.site_energy:constant_site_energy_difference",
-        "compute_kwargs": {"value": 0.02},
-        "site_mapping": {"0": 1, "1": 0},
-        "units": "eV",
-    }
-    dumpfn(old, tmp_path / "payload.json")
-    dumpfn({"filetype": "kmcpy.model_file", "model_type": "site_energy", "site_energy": old}, tmp_path / "envelope.json")
-    for name in ("payload.json", "envelope.json"):
-        model = RateModel.load(tmp_path / name)
-        assert isinstance(model, ExternalDeltaEModel)
-        assert model.delta_kwargs == {"value": 0.02}
-        assert model.external_mapping.external_sites == {0: 1, 1: 0}
-        assert model.predict(events=[hop_event], event_indices=[0], state=make_state([1, 0]))[0] == 20.0
-
-
-@pytest.mark.unit
 def test_composite_lce_delegates_stateful_site_model_hooks(hop_event):
     delta_e_model = StatefulSiteDifferenceModel(40.0)
     model = LCEBarrierModel(kra_model=FixedLCE(200.0), delta_e_model=delta_e_model)

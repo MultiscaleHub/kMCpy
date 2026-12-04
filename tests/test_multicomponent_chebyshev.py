@@ -195,16 +195,6 @@ def test_multicomponent_models_built_before_0_5_warn_when_loaded():
         LocalClusterExpansion.from_dict(payload)
 
 
-def test_binary_model_files_from_before_0_5_load_without_a_warning():
-    from kmcpy.io.files import load_raw_data
-
-    data = load_raw_data(Path(__file__).parent / "files" / "input" / "lce.json")
-    assert "feature_version" not in data
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        LocalClusterExpansion.from_dict(data)
-
-
 @pytest.mark.parametrize("environment", [{"site": "Li1", "cutoff": 4.3}, {"hop": ("Li1", "Li1"), "cutoff": 3.1}])
 def test_neb_fitting_and_simulation_see_the_same_features(environment):
     """An NEB of an event, read as in fitting, gives the features the simulation uses for it."""

@@ -360,13 +360,13 @@ class ExternalPropertyModel(PropertyModel):
 
     @staticmethod
     def _external_options(data: dict[str, Any]) -> dict[str, Any]:
-        """Constructor arguments of the base class from a payload (``site_mapping`` before 0.5)."""
+        """Constructor arguments of the base class from a payload."""
         return dict(
             apply_ref=data.get("apply_ref"),
             apply_kwargs=data.get("apply_kwargs"),
             runtime_ref=data.get("runtime_ref"),
             runtime_kwargs=data.get("runtime_kwargs"),
-            external_sites=data.get("external_sites", data.get("site_mapping")),
+            external_sites=data.get("external_sites"),
             state_mapping=data.get("state_mapping"),
             state_mapping_by_site=data.get("state_mapping_by_site"),
             initial_occupation=data.get("initial_occupation"),

@@ -124,7 +124,9 @@ def _sections_from_flat(fields: dict[str, Any], notes: list[str]) -> dict[str, A
     model_type = fields.pop("model_type", None)
     if not model_file:
         raise ValueError("A flat (0.3/0.4) input needs model_file")
-    data["model"] = {"file": model_file, "type": model_type} if model_type else model_file
+    data["model"] = model_file
+    if model_type:
+        notes.append(f"model_type {model_type!r} dropped (model files name their class)")
     occupations = fields.pop("initial_occupations", None)
     state_file = fields.pop("initial_state_file", None)
     if occupations is not None:

@@ -675,10 +675,6 @@ class LocalClusterSpace:
         from pymatgen.core.sites import PeriodicSite
         from pymatgen.core.structure import Molecule
 
-        data = {
-            {"MigrationUnit_structure": "migration_unit_structure"}.get(key, key): value
-            for key, value in data.items()
-        }
         obj = cls()
 
         if data.get("basis") is not None:

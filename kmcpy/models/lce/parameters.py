@@ -9,6 +9,11 @@ from typing import Any
 from monty.json import MSONable
 from monty.serialization import dumpfn, loadfn
 
+from kmcpy.io.files import strip_file_header, with_file_header
+
+PARAMETERS_FILETYPE = "kmcpy.lce_parameters"
+PARAMETERS_FORMAT_VERSION = 1
+
 
 @dataclass
 class LCEParameters(MSONable):
@@ -53,18 +58,9 @@ class LCEParameters(MSONable):
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "LCEParameters":
-        """Create fitted parameters from a dictionary payload.
-
-        A fitting-results table from before 0.5 (``fitting_results.json``,
-        one record per fit under ``"0"``, ``"1"``, ...) gives its latest fit.
-        """
-        if not isinstance(data, dict):
-            raise ValueError("LCEParameters.from_dict expects a dictionary")
-        if "keci" not in data:
-            records = {int(key): value for key, value in data.items() if str(key).isdigit() and isinstance(value, dict)}
-            if not records:
-                raise ValueError("LCEParameters payload has no 'keci'")
-            data = records[max(records)]
+        """Create fitted parameters from a dictionary payload."""
+        if not isinstance(data, dict) or "keci" not in data:
+            raise ValueError("LCEParameters payload must be a dictionary with 'keci'")
         payload = {
             key: value
             for key, value in data.items()
@@ -90,17 +86,17 @@ class LCEParameters(MSONable):
     def from_file(cls, filename: str | Path) -> "LCEParameters":
         """Load fitted parameters from JSON/YAML or HDF5."""
         filename = Path(filename)
-        if filename.suffix == ".h5":
-            return cls.from_dict(_read_hdf5_parameter_group(filename))
-        return cls.from_dict(loadfn(filename, cls=None))
+        data = _read_hdf5_parameter_group(filename) if filename.suffix == ".h5" else loadfn(filename, cls=None)
+        return cls.from_dict(strip_file_header(data, PARAMETERS_FILETYPE, PARAMETERS_FORMAT_VERSION, filename))
 
     def to(self, filename: str | Path, indent: int = 4) -> None:
         """Write fitted parameters to JSON/YAML or HDF5."""
         filename = Path(filename)
+        data = with_file_header(self.as_dict(), PARAMETERS_FILETYPE, PARAMETERS_FORMAT_VERSION)
         if filename.suffix == ".h5":
-            _write_hdf5_parameter_group(filename, self.as_dict())
+            _write_hdf5_parameter_group(filename, data)
             return
-        dumpfn(self.as_dict(), filename, indent=indent)
+        dumpfn(data, filename, indent=indent)
 
     def __str__(self) -> str:
         values = ", ".join(

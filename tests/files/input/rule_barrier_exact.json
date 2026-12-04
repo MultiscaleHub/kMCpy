@@ -1,6 +1,9 @@
 {
-  "@module": "kmcpy.models.rule_barrier_model",
+  "@module": "kmcpy.models.rule.model",
   "@class": "RuleBarrierModel",
+  "filetype": "kmcpy.model_file",
+  "format_version": 1,
+  "model_type": "rule_barrier",
   "name": "nasicon_exact",
   "default_property": "barrier",
   "probability_mode": "barrier_arrhenius",

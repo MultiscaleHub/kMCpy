@@ -9,7 +9,9 @@ from typing import Callable, NamedTuple
 import numba as nb
 import numpy as np
 from monty.json import MSONable
-from monty.serialization import dumpfn, loadfn
+from monty.serialization import dumpfn
+
+from kmcpy.io.files import load_raw_data, strip_file_header, with_file_header
 
 from kmcpy.event.direction import event_direction
 from kmcpy.units import BOLTZMANN_CONSTANT_MEV_PER_K
@@ -20,6 +22,7 @@ logging.getLogger('pymatgen').setLevel(logging.WARNING)
 
 
 MODEL_FILETYPE = "kmcpy.model_file"
+MODEL_FORMAT_VERSION = 1
 
 
 @nb.njit(cache=True)
@@ -50,31 +53,6 @@ class CompiledRates(NamedTuple):
     arguments: tuple
     occupations: np.ndarray
     steps_applied: Callable
-SUPPORTED_MODEL_FILETYPES = frozenset({MODEL_FILETYPE})
-
-
-def require_model_file_payload(payload):
-    """Validate and return a serialized model envelope dictionary."""
-    if not isinstance(payload, dict):
-        raise ValueError("Model file must be a JSON object")
-
-    if payload.get("filetype") not in SUPPORTED_MODEL_FILETYPES:
-        raise ValueError(
-            f"Unsupported model filetype. Expected '{MODEL_FILETYPE}'."
-        )
-
-    return payload
-
-
-def require_model_type(payload, model_type: str, legacy_types: tuple[str, ...] = ()):
-    """Validate that a serialized model envelope declares the expected type (or an older name of it)."""
-    data = require_model_file_payload(payload)
-    observed = data.get("model_type")
-    if observed != model_type and observed not in legacy_types:
-        raise ValueError(f"Expected model_type '{model_type}', got '{observed}'")
-    return data
-
-
 class Model(MSONable, ABC):
     """Base class of every kMCpy model: serialization, files and state hooks.
 
@@ -87,13 +65,10 @@ class Model(MSONable, ABC):
     - `as_dict` and `from_dict` handle structured data.
     - `to` and `from_file` handle file I/O.
 
-    Model files come in two forms, both handled by ``from_file``:
-
-    - the ``as_dict`` payload written by ``to``, with ``@module`` and
-      ``@class``;
-    - an envelope ``{"filetype": "kmcpy.model_file", "model_type": MODEL_TYPE,
-      PAYLOAD_KEY: payload}``. Subclasses set ``MODEL_TYPE`` and, when the
-      payload is nested, ``PAYLOAD_KEY``.
+    A model file (written by ``to``) is the ``as_dict`` payload with a
+    header: ``filetype: kmcpy.model_file``, ``format_version`` and, for
+    classes that set ``MODEL_TYPE``, ``model_type``. ``load`` takes the class
+    from ``model_type`` (registered models), else from ``@module``/``@class``.
 
     The state hooks (``initialize_state``, ``apply_event``, ``extra_sites``)
     receive no lattice types: a model that needs the lattice reads
@@ -103,9 +78,6 @@ class Model(MSONable, ABC):
         name (str, optional): Name of the model instance.
     """
     MODEL_TYPE: str | None = None
-    #: Older names of ``MODEL_TYPE`` (also older payload keys); files with them still load.
-    LEGACY_MODEL_TYPES: tuple[str, ...] = ()
-    PAYLOAD_KEY: str | None = None
 
     def __init__(self, *args, **kwargs):
         self.name = kwargs.get("name", None)
@@ -147,30 +119,19 @@ class Model(MSONable, ABC):
         return None
 
     @staticmethod
-    def load(model_file, model_type: str | None = None) -> "Model":
-        """Load a model file of any registered model type.
+    def load(model_file) -> "Model":
+        """Load a model file of any model class.
 
-        The class is taken from the file: the ``model_type`` of a
-        ``kmcpy.model_file`` envelope, or the ``@module``/``@class`` of a
-        payload written by ``to``. ``model_type`` (default
-        ``"lce_barrier"``) is only used for files that carry neither.
+        The class is the file's registered ``model_type``, else its
+        ``@module``/``@class`` (models that are not registered).
         """
-        payload = loadfn(model_file, cls=None)
-        if isinstance(payload, dict) and "filetype" in payload:
-            require_model_file_payload(payload)
-            file_model_type = payload.get("model_type")
-            if not isinstance(file_model_type, str) or not file_model_type.strip():
-                raise ValueError("Model file must include a non-empty 'model_type'")
-            return model_class_for_type(file_model_type).from_file(model_file)
-        if isinstance(payload, dict) and "@module" in payload and "@class" in payload:
-            model_class = model_class_for_payload(payload)
-            if not callable(getattr(model_class, "from_file", None)):
-                raise ValueError(
-                    f"Serialized model class '{payload['@module']}."
-                    f"{payload['@class']}' does not provide from_file()."
-                )
-            return model_class.from_file(model_file)
-        return model_class_for_type(model_type or "lce_barrier").from_file(model_file)
+        payload = read_model_file(model_file)
+        model_type = payload.pop("model_type", None)
+        if model_type is not None:
+            return model_class_for_type(model_type).from_dict(payload)
+        if "@module" in payload and "@class" in payload:
+            return model_class_for_payload(payload).from_dict(payload)
+        raise ValueError(f"{model_file} names no model class (model_type or @module/@class)")
 
     def __str__(self):
         """Return a compact string representation."""
@@ -200,48 +161,31 @@ class Model(MSONable, ABC):
 
     @classmethod
     def from_file(cls, fname):
-        """Create a model object from a serialized file or model-file envelope.
+        """Load a model file written by ``to``.
 
-        Called on ``Model`` (or ``RateModel``, ``PropertyModel``), the model
-        class is taken from the file (see ``load``).
+        Called on ``Model`` (or ``RateModel``, ``PropertyModel``,
+        ``BarrierModel``), the model class is taken from the file (see ``load``).
         """
         if cls in (Model, RateModel, PropertyModel, BarrierModel):
             return Model.load(fname)
         logger.info("Loading %s from: %s", cls.__name__, fname)
-        return cls.from_dict(loadfn(fname, cls=None))
+        payload = read_model_file(fname)
+        payload.pop("model_type", None)
+        return cls.from_dict(payload)
 
     def to(self, fname, indent: int = 2):
-        """Save the model's ``as_dict`` payload to a JSON file."""
+        """Write the model file: the ``as_dict`` payload with the model-file header."""
         logger.info("Saving %s to: %s", self.__class__.__name__, fname)
-        dumpfn(self.as_dict(), fname, indent=indent)
+        extra = {"model_type": self.MODEL_TYPE} if self.MODEL_TYPE is not None else {}
+        dumpfn(with_file_header(self.as_dict(), MODEL_FILETYPE, MODEL_FORMAT_VERSION, **extra), fname, indent=indent)
 
-    @classmethod
-    def _unwrap_model_file(cls, data):
-        """Return the model payload from a model-file envelope, or ``data`` unchanged.
 
-        Envelopes with ``filetype`` are validated against ``MODEL_TYPE``. For
-        compatibility, an envelope without ``filetype`` is unwrapped when its
-        ``model_type`` matches.
-        """
-        if not isinstance(data, dict) or cls.MODEL_TYPE is None:
-            return data
-        types = (cls.MODEL_TYPE, *cls.LEGACY_MODEL_TYPES)
-        key = cls.PAYLOAD_KEY
-        if key is not None and key not in data:
-            # A file from before a rename keeps its payload under the old key.
-            key = next((name for name in cls.LEGACY_MODEL_TYPES if name in data), key)
-        if "filetype" in data:
-            require_model_type(data, cls.MODEL_TYPE, cls.LEGACY_MODEL_TYPES)
-        elif data.get("model_type") not in types or (key is not None and key not in data):
-            return data
-        if key is None:
-            return data
-        payload = data.get(key)
-        if not isinstance(payload, dict):
-            raise ValueError(
-                f"{cls.__name__} model file is missing object key '{cls.PAYLOAD_KEY}'"
-            )
-        return payload
+def read_model_file(fname) -> dict:
+    """The payload of a model file (with its ``model_type``, if any), after checking its header."""
+    return strip_file_header(
+        load_raw_data(fname), MODEL_FILETYPE, MODEL_FORMAT_VERSION, fname,
+        hint="Rebuild and fit the model with this kMCpy (see the 0.5.0 changes in CHANGELOG.md).",
+    )
 
 
 class PropertyModel(Model):

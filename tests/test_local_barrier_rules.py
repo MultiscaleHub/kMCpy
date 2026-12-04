@@ -140,38 +140,15 @@ def test_add_count_rule_returns_names_and_builds_equivalent_rules():
 
 
 @pytest.mark.unit
-def test_count_rules_from_before_0_5_are_converted():
-    model = RuleBarrierModel.from_dict({
-        "@module": "kmcpy.models.local_barrier_model", "@class": "LocalBarrierModel",
-        "default_properties": {"barrier": 300.0},
-        "site_species": {"1": {"0": "P", "1": "Si"}},
-        "rules": [
-            {"type": "state_count", "state": "vacant", "sites": "local_env", "min_count": 1, "barrier": 250.0},
-            {"occupation": 2, "sites": "mobile_ion", "count": 1, "barrier": 260.0},
-            {"type": "species_count", "species": "Si", "max_count": 0, "barrier": 270.0},
-        ],
-    })
-    assert [rule.as_dict() for rule in model.rules] == [
-        {"name": "rule_0", "type": "count", "properties": {"barrier": 250.0}, "species": 1, "sites": "local", "min_count": 1},
-        {"name": "rule_1", "type": "count", "properties": {"barrier": 260.0}, "species": 2, "sites": "mobile", "count": 1},
-        {"name": "rule_2", "type": "count", "properties": {"barrier": 270.0}, "species": "Si", "sites": "local", "max_count": 0},
-    ]
-
-
-@pytest.mark.unit
 @pytest.mark.parametrize(
     "rule,message",
     [
-        ({"pattern": ["*", 1], "barrier": 1}, "pattern rules were removed in 0.5"),
-        ({"type": "pattern", "pattern": [0], "barrier": 1}, "pattern rules were removed in 0.5"),
-        ({"type": "exact", "mobile_ion_indices": [0, 1], "local_env_indices": [2], "occupations": [0, 1, 1], "barrier": 1},
-         "rules keyed by absolute site indices"),
-        ({"barrier": 1, "mobile_site_indices": [0, 1], "local_site_indices": [2]}, "rules keyed by absolute site indices"),
-        ({"state": 0, "sites": "canonical", "count": 1, "barrier": 1}, "the sites selector 'canonical'"),
-        ({"state": 0, "sites": [2, 3], "count": 1, "barrier": 1}, "the sites selector [2, 3]"),
+        ({"pattern": ["*", 1], "barrier": 1}, "Unknown barrier rule keys ['pattern']"),
+        ({"type": "pattern", "barrier": 1}, "pattern"),
+        ({"state": 0, "sites": "local", "count": 1, "barrier": 1}, "Unknown barrier rule keys ['state']"),
     ],
 )
-def test_rules_from_before_0_5_that_depend_on_site_order_raise(rule, message):
+def test_unknown_rule_types_and_keys_raise(rule, message):
     with pytest.raises(ValueError, match=re.escape(message)):
         BarrierRule.from_dict(rule)
 

@@ -21,21 +21,9 @@ from kmcpy.registry import Registry, entry_path
 MODEL_CLASS_REGISTRY = Registry("model type", {
     "lce_barrier": "kmcpy.models.lce.barrier_model.LCEBarrierModel",
     "lce": "kmcpy.models.lce.expansion.LocalClusterExpansion",
-    "local_cluster_expansion": "kmcpy.models.lce.expansion.LocalClusterExpansion",
     "rule_barrier": "kmcpy.models.rule.model.RuleBarrierModel",
     "external_delta_e": "kmcpy.models.external.delta_e.ExternalDeltaEModel",
-    # Names before 0.5; files with them still load.
-    "composite_lce": "kmcpy.models.lce.barrier_model.LCEBarrierModel",
-    "local_barrier": "kmcpy.models.rule.model.RuleBarrierModel",
-    "site_energy": "kmcpy.models.external.delta_e.ExternalDeltaEModel",
 })
-
-# Model classes renamed in 0.5: a payload's ``@class`` from before still loads.
-RENAMED_CLASSES = {
-    "CompositeLCEModel": "LCEBarrierModel",
-    "LocalBarrierModel": "RuleBarrierModel",
-    "SiteEnergyModel": "ExternalDeltaEModel",
-}
 
 
 def register_model(model_type: str, *, replace: bool = False):
@@ -55,11 +43,11 @@ def model_class_for_type(model_type: str) -> type:
 def model_class_for_payload(payload: dict[str, Any]) -> type:
     """Return the class named by a payload's ``@module`` and ``@class``.
 
-    If that import fails (for example, the module moved between kMCpy
-    versions), a registered model class with the same class name is used.
+    If that import fails (a kMCpy module moved), the registered model class
+    with the same class name is used.
     """
     module_path = payload["@module"]
-    class_name = RENAMED_CLASSES.get(payload["@class"], payload["@class"])
+    class_name = payload["@class"]
     try:
         return getattr(importlib.import_module(module_path), class_name)
     except (ImportError, AttributeError) as exc:

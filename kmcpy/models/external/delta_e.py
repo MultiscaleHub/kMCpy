@@ -56,8 +56,6 @@ class ExternalDeltaEModel(ExternalPropertyModel):
     """
 
     MODEL_TYPE = "external_delta_e"
-    LEGACY_MODEL_TYPES = ("site_energy",)
-    PAYLOAD_KEY = "external_delta_e"
 
     def __init__(
         self,
@@ -164,11 +162,9 @@ class ExternalDeltaEModel(ExternalPropertyModel):
     def from_dict(cls, data: dict[str, Any]) -> "ExternalDeltaEModel":
         if not isinstance(data, dict):
             raise ValueError("ExternalDeltaEModel payload must be a JSON object")
-        data = cls._unwrap_model_file(data)
         model = cls(
-            # compute_ref/compute_kwargs: names before 0.5
-            delta_ref=data.get("delta_ref", data.get("compute_ref")),
-            delta_kwargs=data.get("delta_kwargs", data.get("compute_kwargs")),
+            delta_ref=data.get("delta_ref"),
+            delta_kwargs=data.get("delta_kwargs"),
             energy_ref=data.get("energy_ref"),
             energy_kwargs=data.get("energy_kwargs"),
             name=data.get("name", "ExternalDeltaEModel"),

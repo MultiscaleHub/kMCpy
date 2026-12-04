@@ -13,10 +13,6 @@ from typing import Any, Mapping
 import numpy as np
 from monty.json import MSONable
 
-# Basis entries of model files from before 0.5 that are not read any more.
-_REMOVED_BASES = {"occupation", "OccupationBasis", "IndicatorBasis"}
-
-
 class ChebyshevBasis(MSONable):
     """Discrete Chebyshev site functions for sites with up to ``max_states`` species.
 
@@ -71,14 +67,7 @@ class ChebyshevBasis(MSONable):
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "ChebyshevBasis":
-        """Read a ``basis`` entry, also those written before 0.5 (``kmcpy.structure.basis``)."""
-        if data.get("@class") in _REMOVED_BASES or data.get("name") in _REMOVED_BASES:
-            raise ValueError(
-                "This model uses the occupation (0/1) basis, which kMCpy no longer "
-                "reads: its kMC rates were wrong before 0.5 (the simulation passed "
-                "species-state indices where the fit used occupation values). Rebuild "
-                "the model with LCEBarrierModel.build and fit it again."
-            )
+        """Read a ``basis`` entry."""
         if data.get("@class", "ChebyshevBasis") != "ChebyshevBasis" or data.get("name", "chebyshev") != "chebyshev":
             raise ValueError(f"Unknown basis {data!r}")
         return cls(max_states=data.get("max_states", 2))

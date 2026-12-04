@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Any, Callable, Mapping, Optional, Sequence, TYPE_CHECKING
 import numpy as np
 
-from kmcpy.models.base import BarrierModel, CompiledRates, Model, PropertyModel, MODEL_FILETYPE, require_model_type
+from kmcpy.models.base import BarrierModel, CompiledRates, Model, PropertyModel
 from kmcpy.models.registry import model_class_for_payload
 from kmcpy.models.lce.batch_rates import LCEBatchRates
 from kmcpy.models.lce.expansion import LocalClusterExpansion
@@ -32,8 +32,9 @@ logger = logging.getLogger(__name__)
 
 # Model parts fitted by LCEBarrierModel.fit and the NEBEntry value each is fitted to.
 PART_TARGETS = {"kra": "e_kra", "delta_e": "delta_e"}
-# Payload key of the energy-change part ("site" before 0.5).
+# Payload key of the energy-change part, and all keys of the payload.
 DELTA_E_KEY = "delta_e"
+PAYLOAD_KEYS = frozenset({"@module", "@class", "kra", DELTA_E_KEY, "environment", "entries", "fit_report"})
 # Alphas tried when fit() chooses alpha by leave-one-out cross-validation.
 
 
@@ -56,7 +57,6 @@ class LCEBarrierModel(BarrierModel):
     """
 
     MODEL_TYPE = "lce_barrier"
-    LEGACY_MODEL_TYPES = ("composite_lce",)
 
     def __init__(
         self,
@@ -421,8 +421,6 @@ class LCEBarrierModel(BarrierModel):
         data = {
             "@module": self.__class__.__module__,
             "@class": self.__class__.__name__,
-            "filetype": MODEL_FILETYPE,
-            "model_type": self.MODEL_TYPE,
             "kra": PartPayload.from_model(self.kra_model, self.kra_fit_metadata, "kra").as_dict(),
         }
         if self.delta_e_model is not None:
@@ -434,28 +432,18 @@ class LCEBarrierModel(BarrierModel):
         if self.fit_report is not None:
             data["fit_report"] = self.fit_report.as_dict()
 
-        self._validate_dict(data)
         return data
-
-    @classmethod
-    def _validate_dict(cls, data: dict[str, Any]) -> None:
-        """Validate a serialized LCEBarrierModel payload."""
-        payload = require_model_type(data, cls.MODEL_TYPE, cls.LEGACY_MODEL_TYPES)
-        if "kra" not in payload:
-            raise ValueError("LCEBarrierModel payload must contain required key 'kra'")
-
-        PartPayload.from_dict(payload["kra"], "kra", lce_only=True)
-        delta_e_data = payload.get(DELTA_E_KEY, payload.get("site"))  # "site" before 0.5
-        if delta_e_data is not None:
-            PartPayload.from_dict(delta_e_data, "delta_e")
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "LCEBarrierModel":
         """Create a LCEBarrierModel from a serialized payload."""
-        cls._validate_dict(data)
-
+        if "kra" not in data:
+            raise ValueError("LCEBarrierModel payload must contain required key 'kra'")
+        unknown = sorted(set(data) - PAYLOAD_KEYS)
+        if unknown:
+            raise ValueError(f"Unknown LCEBarrierModel payload keys: {unknown}")
         kra = PartPayload.from_dict(data["kra"], "kra", lce_only=True)
-        delta_e_data = data.get(DELTA_E_KEY, data.get("site"))  # "site" before 0.5
+        delta_e_data = data.get(DELTA_E_KEY)
         delta_e = None if delta_e_data is None else PartPayload.from_dict(delta_e_data, "delta_e")
         kra_model = kra.to_model()
         delta_e_model = None if delta_e is None else delta_e.to_model()

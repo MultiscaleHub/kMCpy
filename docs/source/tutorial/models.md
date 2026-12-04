@@ -184,8 +184,6 @@ An LCE with `target="delta_e"` returns the energy change ΔE for the event's
 current direction: its features describe the canonical orientation (from the
 first to the second site), and the prediction changes sign when the hop runs
 the other way. `LCEBarrierModel` checks that each part has the right target.
-A `delta_e` LCE saved before 0.5 loads with `target="kra"`; set
-`model.target = "delta_e"` before passing it in.
 
 ## External Site-Energy Models
 

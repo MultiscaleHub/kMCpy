@@ -123,7 +123,7 @@ class ExternalSiteMapping:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "ExternalSiteMapping":
         return cls(
-            external_sites=data.get("external_sites", data.get("site_mapping")),  # site_mapping before 0.5
+            external_sites=data.get("external_sites"),
             state_mapping=data.get("state_mapping"),
             state_mapping_by_site=data.get("state_mapping_by_site"),
             initial_occupation=data.get("initial_occupation"),

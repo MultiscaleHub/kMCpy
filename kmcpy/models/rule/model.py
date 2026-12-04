@@ -36,7 +36,6 @@ model.json`` in an input file).
 
 from __future__ import annotations
 
-import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional, Sequence
 
@@ -51,23 +50,14 @@ from kmcpy.structure.species import normalize_species, species_equivalent
 if TYPE_CHECKING:
     from kmcpy.simulator.state import SimulationState
 
-logger = logging.getLogger(__name__)
-
 
 RULE_TYPES = ("constant", "count", "exact")
 SITE_SELECTORS = ("local", "mobile", "all")
 COUNT_KEYS = ("count", "min_count", "max_count")
+RULE_KEYS = frozenset({"name", "type", "properties", "barrier", "species", "sites", "environment", *COUNT_KEYS})
 # Distances (Angstrom) of two environments that are the same geometry.
 ENVIRONMENT_RTOL = 1e-3
 ENVIRONMENT_ATOL = 1e-2
-
-# Count-rule spellings before 0.5.
-_LEGACY_SITE_SELECTORS = {"local_env": "local", "mobile_ion": "mobile"}
-_LEGACY_STATE_ALIASES = {
-    "occupied": 0, "match": 0, "template": 0,
-    "vacant": 1, "vacancy": 1, "mismatch": 1, "other": 1,
-}
-
 
 def _normalize_properties(properties: Any) -> dict[str, float]:
     if not isinstance(properties, dict) or not properties:
@@ -214,10 +204,12 @@ class BarrierRule:
 
     @classmethod
     def from_dict(cls, rule: dict[str, Any], default_name: str = "rule") -> "BarrierRule":
-        """Validate a rule dictionary (count rules written before 0.5 are converted)."""
+        """Validate a rule dictionary."""
         if not isinstance(rule, dict):
             raise TypeError("Each barrier rule must be a dictionary")
-        rule = cls._converted_legacy_rule(rule)
+        unknown = sorted(set(rule) - RULE_KEYS)
+        if unknown:
+            raise ValueError(f"Unknown barrier rule keys {unknown}; rules have {sorted(RULE_KEYS)}")
         rule_type = cls._parse_type(rule)
         fields: dict[str, Any] = {
             "name": str(rule.get("name") or default_name),
@@ -277,46 +269,6 @@ class BarrierRule:
         if self.max_count is not None and count > self.max_count:
             return False
         return True
-
-    @staticmethod
-    def _converted_legacy_rule(rule: dict[str, Any]) -> dict[str, Any]:
-        """A rule from before 0.5 in the current form, or an error explaining why it can't be."""
-        rule_type = rule.get("type")
-        name = rule.get("name", "?")
-        if rule_type == "pattern" or "pattern" in rule:
-            raise ValueError(
-                f"Rule {name!r}: pattern rules were removed in 0.5. A pattern names "
-                "the k-th local site, but an environment with a symmetry axis or a "
-                "mirror has several equally valid site orders. Use a count rule or "
-                "exact rules (RuleBarrierModel.entry_from_event_state)."
-            )
-        if "occupations" in rule or "mobile_ion_indices" in rule or "mobile_site_indices" in rule:
-            raise ValueError(
-                f"Rule {name!r}: rules keyed by absolute site indices (exact entries and "
-                "event filters from before 0.5) are not converted. Exact rules now store "
-                "the local environment; regenerate them with "
-                "RuleBarrierModel.entry_from_event_state."
-            )
-        if rule_type not in ("state_count", "species_count") and not (
-            rule_type is None and ("state" in rule or "occupation" in rule)
-        ):
-            return rule
-        converted = {key: value for key, value in rule.items() if key not in ("state", "occupation")}
-        converted["type"] = "count"
-        if rule_type != "species_count" and "species" not in rule:
-            state = rule.get("occupation", rule.get("state"))
-            if isinstance(state, str):
-                token = state.strip().lower()
-                state = _LEGACY_STATE_ALIASES.get(token, int(token) if token.isdigit() else state)
-            converted["species"] = state
-        sites = rule.get("sites", "local_env")
-        if not isinstance(sites, str) or sites not in _LEGACY_SITE_SELECTORS:
-            raise ValueError(
-                f"Rule {name!r}: the sites selector {sites!r} from before 0.5 has no "
-                "equivalent; count rules use 'local', 'mobile' or 'all' (the event's sites)."
-            )
-        converted["sites"] = _LEGACY_SITE_SELECTORS[sites]
-        return converted
 
     @staticmethod
     def _parse_type(rule: dict[str, Any]) -> str:
@@ -446,8 +398,6 @@ class RuleBarrierModel(BarrierModel):
     """
 
     MODEL_TYPE = "rule_barrier"
-    LEGACY_MODEL_TYPES = ("local_barrier",)
-    PAYLOAD_KEY = "rule_barrier"
     SUPPORTED_PROBABILITY_MODE = "barrier_arrhenius"
 
     def __init__(
@@ -841,12 +791,6 @@ class RuleBarrierModel(BarrierModel):
         """Deserialize from in-memory payload."""
         if not isinstance(data, dict):
             raise ValueError("RuleBarrierModel payload must be a JSON object")
-        data = cls._unwrap_model_file(data)
-        if data.get("site_species"):
-            logger.warning(
-                "RuleBarrierModel: 'site_species' (before 0.5) is ignored; count rules "
-                "look species up through each site's allowed species."
-            )
         return cls(
             rules=data.get("rules", []),
             name=data.get("name", "RuleBarrierModel"),

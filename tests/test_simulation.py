@@ -169,12 +169,12 @@ def test_registered_models_load_by_type(tmp_path):
 
     try:
         path = tmp_path / "model.json"
-        dumpfn({"filetype": MODEL_FILETYPE, "model_type": "test_constant_rate", "rate": 2.5}, path)
+        dumpfn({"filetype": MODEL_FILETYPE, "format_version": 1, "model_type": "test_constant_rate", "rate": 2.5}, path)
         model = RateModel.load(path)
         assert isinstance(model, ConstantRate) and model.rate == 2.5
 
         with pytest.raises(ValueError, match="already registered"):
-            kmcpy.register_model("local_barrier")(ConstantRate)
+            kmcpy.register_model("rule_barrier")(ConstantRate)
     finally:
         MODEL_CLASS_REGISTRY.pop("test_constant_rate", None)
 

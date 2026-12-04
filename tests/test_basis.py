@@ -27,39 +27,6 @@ def test_round_trip_and_function_counts():
 
 
 @pytest.mark.unit
-def test_reads_entries_written_before_0_5():
-    old = {"@module": "kmcpy.structure.basis", "@class": "ChebyshevBasis", "name": "chebyshev", "max_states": 2}
-    assert ChebyshevBasis.from_dict(old).max_states == 2
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    "entry",
-    [
-        {"@module": "kmcpy.structure.basis", "@class": "OccupationBasis", "name": "occupation"},
-        {"@module": "kmcpy.models.lce.basis", "@class": "IndicatorBasis", "name": "occupation"},
-    ],
-)
-def test_occupation_basis_models_are_rejected(entry):
-    with pytest.raises(ValueError, match="occupation"):
-        ChebyshevBasis.from_dict(entry)
-
-    data = json.loads((FILES / "input" / "lce.json").read_text())
-
-    def replace(node):
-        if isinstance(node, dict):
-            for key, value in node.items():
-                if key == "basis":
-                    node[key] = entry
-                else:
-                    replace(value)
-
-    replace(data)
-    with pytest.raises(ValueError, match="occupation"):
-        LocalClusterExpansion.from_dict(data)
-
-
-@pytest.mark.unit
 def test_bundled_models_use_chebyshev():
     model = LocalClusterExpansion.from_file(FILES / "input" / "lce.json")
     assert isinstance(model.cluster_space.basis, ChebyshevBasis)
