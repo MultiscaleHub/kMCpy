@@ -7,7 +7,7 @@ import logging
 import warnings
 from kmcpy.io.neb import match_neb_entry
 from kmcpy.models.base import PropertyModel
-from kmcpy.event.direction import event_direction
+from kmcpy.event.direction import DEFAULT_HOP_STATE_CODES, event_direction
 from kmcpy.models.lce.cluster_space import LocalClusterSpace
 from kmcpy.models.lce.fitting.lasso import fit_lce_coefficients, select_alpha
 from kmcpy.models.lce.fitting.report import PartFit
@@ -16,6 +16,26 @@ from kmcpy.models.lce.kernels import LCEKernelInputs, binary_cluster_masks
 logger = logging.getLogger(__name__) 
 logging.getLogger('pymatgen').setLevel(logging.WARNING)
 logging.getLogger('numba').setLevel(logging.WARNING)
+
+
+def environment_states(occupations, event) -> np.ndarray:
+    """Occupations of ``event``'s local sites as the LCE reads them.
+
+    An end site of the hop that is also a local site (in a site-centered
+    environment, the end the hop goes to) is read in its state before the
+    event in the model's orientation, not in its current state: its state
+    in every NEB entry the model is fitted to. Otherwise a hop backwards would
+    see the moving atom as a neighbor at that site, and E_KRA would differ
+    between the two directions of one hop and Delta E would not change sign.
+    Read this way, the environment is the same in both directions.
+    """
+    first, second = (int(site) for site in event.mobile_site_indices)
+    codes = getattr(event, "hop_state_codes", DEFAULT_HOP_STATE_CODES)
+    return np.array([
+        codes[0] if site == first else codes[1] if site == second else occupations[site]
+        for site in event.local_site_indices
+    ])
+
 
 class LocalClusterExpansion(PropertyModel):
     """Local cluster expansion of a scalar (E_KRA or the energy change) around a hop.
@@ -410,8 +430,7 @@ class LocalClusterExpansion(PropertyModel):
         for position, event_index in enumerate(event_indices):
             # Gather only the local sites; copying the full occupation vector
             # would make every evaluation O(N_sites).
-            local = np.array([occupations[site] for site in events[event_index].local_site_indices])
-            self.cluster_space.fill_correlations(corr, local)
+            self.cluster_space.fill_correlations(corr, environment_states(occupations, events[event_index]))
             values[position] = np.inner(corr, self.keci) + self.empty_cluster
         if self.target == "delta_e":
             values *= [event_direction(occupations, events[index]) for index in event_indices]

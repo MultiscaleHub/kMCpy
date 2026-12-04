@@ -66,8 +66,9 @@ class LCEBatchRates:
     the range of state values when the ``SimulationState`` object, its
     occupation array or its step counter changes unexpectedly.
 
-    Rates are also stored per environment configuration and hop direction
-    (see ``lce_barrier_rates``), because a rate depends on nothing else.
+    Rates are also stored per environment configuration, hop direction and
+    arrangement of the hop's end sites in the environment (see
+    ``lce_barrier_rates``), because a rate depends on nothing else.
     The stored rates are dropped when the parameters (compared by identity,
     so assign new ``keci`` arrays rather than editing them in place), the
     temperature, or the attempt frequency change.
@@ -96,8 +97,36 @@ class LCEBatchRates:
                 if len(env_lengths) and np.all(env_lengths == env_lengths[0])
                 else None
             )
+        self.table_slots, self.slot_count = self._table_slots(event_library)
         self._inputs_key = None
         self._sync_occupations(state)
+
+    def _table_slots(self, event_library) -> tuple[np.ndarray, int]:
+        """Rate-table slot of each template (periodic layout) or event, and the number of slots.
+
+        Events whose end sites sit at different positions of the environment
+        (the hops from one site in a site-centered environment) read
+        different occupations from the same environment configuration, so
+        their rates are stored apart. Without end sites in any environment
+        there is one slot, 0.
+        """
+        if self.env_length is None:
+            return np.zeros(1, dtype=np.int64), 1
+        if event_library.periodic is not None:
+            rows = np.asarray(event_library.periodic.site_rows(0, self.site_source[2].shape[0]))
+            ends, env = rows[:, :2], rows[:, 2:]
+        else:
+            ends = self.end_sites
+            env = np.asarray(self.site_source[1]).reshape(len(ends), self.env_length)
+        positions = []
+        for column in range(2):
+            found = env == ends[:, column : column + 1]
+            positions.append(np.where(found.any(axis=1), found.argmax(axis=1), -1))
+        arrangement = (positions[0] + 1) * (self.env_length + 1) + positions[1] + 1
+        values, slots = np.unique(arrangement, return_inverse=True)
+        if values[0] == 0:  # events without end sites in the environment keep slot 0
+            return slots.astype(np.int64), len(values)
+        return (slots + 1).astype(np.int64), len(values) + 1
 
     @classmethod
     def build(cls, model, *, event_library, state):
@@ -175,8 +204,8 @@ class LCEBatchRates:
         )
         code_min, code_base = self._code_range
         rows = None
-        if self.env_length is not None and code_base ** self.env_length <= MAX_RATE_TABLE_ROWS:
-            rows = code_base ** self.env_length
+        if self.env_length is not None and self.slot_count * code_base ** self.env_length <= MAX_RATE_TABLE_ROWS:
+            rows = self.slot_count * code_base ** self.env_length
         rate_table = np.full((rows or 0, 2), np.nan)
         kra_inputs = self.kra_model.kernel_inputs()
         arguments = (
@@ -189,6 +218,7 @@ class LCEBatchRates:
             rate_table,
             np.int64(code_min),
             np.int64(code_base),
+            self.table_slots,
         )
         # Compared by identity, so the key keeps these objects alive.
         self._inputs_key = (objects, runtime, arguments)

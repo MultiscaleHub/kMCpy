@@ -219,21 +219,30 @@ def event_correlation(
     basis,
     site_basis_values,
     cluster_masks,
+    first_end,
+    first_state,
+    second_end,
+    second_state,
 ):
     """Fill ``corr`` for the environment ``env_sites[start:stop]`` of one event.
 
     ``site_values`` is a work array of shape ``site_basis_values.shape[::2]``.
+    The hop's end sites ``first_end`` / ``second_end`` are read as
+    ``first_state`` / ``second_state`` (see ``environment_states``).
     """
     n_local = min(stop - start, site_basis_values.shape[0])
     if len(cluster_masks) > 0:
         state_zero_mask = np.uint64(0)
         for offset in range(n_local):
-            if occupations[env_sites[start + offset]] == 0:
+            site = env_sites[start + offset]
+            state = first_state if site == first_end else second_state if site == second_end else occupations[site]
+            if state == 0:
                 state_zero_mask |= np.uint64(1) << np.uint64(offset)
         parity_correlation(corr, state_zero_mask, orbit_offsets, cluster_masks)
     else:
         for offset in range(n_local):
-            state = occupations[env_sites[start + offset]]
+            site = env_sites[start + offset]
+            state = first_state if site == first_end else second_state if site == second_end else occupations[site]
             for b in range(site_basis_values.shape[2]):
                 site_values[offset, b] = site_basis_values[offset, state, b]
         gathered_correlation(corr, site_values, orbit_offsets, cluster_offsets, sites, basis)
@@ -277,6 +286,7 @@ def lce_barrier_rates(
     rate_table,
     code_min,
     code_base,
+    table_slots,
 ):
     """Rates of ``LCEBarrierModel`` for many events, in compiled code.
 
@@ -285,12 +295,17 @@ def lce_barrier_rates(
     rates. With ``shared_correlations`` the two parts have the same cluster
     space and one correlation vector serves both.
 
-    A rate depends only on the occupations of the event's environment sites
-    and the hop direction. When ``rate_table`` has rows, each rate is stored
-    in ``rate_table[code, 0 or 1]`` (NaN until first computed), where
-    ``code`` reads the environment occupations as digits in base
-    ``code_base`` after subtracting ``code_min``. Every event must then have
-    the same environment length and ``code_base ** length`` rows.
+    A rate depends only on the occupations of the event's environment sites,
+    the hop direction, and which environment positions are the hop's own end
+    sites (read in their state before the event, see
+    ``kmcpy.models.lce.expansion.environment_states``). When ``rate_table``
+    has rows, each rate is stored in ``rate_table[code, 0 or 1]`` (NaN until
+    first computed), where ``code`` starts at the event's ``table_slots``
+    entry (per template for a periodic layout, else per event; one slot per
+    arrangement of end sites in the environment) and then reads the
+    environment occupations as digits in base ``code_base`` after
+    subtracting ``code_min``. Every event must then have the same
+    environment length and ``n_slots * code_base ** length`` rows.
 
     ``end_sites`` is the ``(n, 2)`` ``EventLibrary.mobile_site_indices``.
     The environment sites are ``env_sites[env_offsets[e]:env_offsets[e + 1]]``,
@@ -328,7 +343,7 @@ def lce_barrier_rates(
             template = 0
             start = env_offsets[event_index]
             stop = env_offsets[event_index + 1]
-        code = 0
+        code = table_slots[template if periodic else event_index] if use_table else 0
         column = 0 if direction == 1 else 1
         in_table = use_table
         if use_table:
@@ -364,6 +379,7 @@ def lce_barrier_rates(
             kra_corr, kra_values, occupations, env, env_start, env_stop,
             kra_orbit_offsets, kra_cluster_offsets, kra_sites, kra_basis,
             kra_site_basis_values, kra_cluster_masks,
+            end_sites[event_index, 0], hop_codes[event_index, 0], end_sites[event_index, 1], hop_codes[event_index, 1],
         )
         e_kra = np.dot(kra_corr, kra_keci) + kra_empty_cluster
         delta_e_site = 0.0
@@ -373,6 +389,7 @@ def lce_barrier_rates(
                     site_corr, site_values, occupations, env, env_start, env_stop,
                     site_orbit_offsets, site_cluster_offsets, site_sites, site_basis,
                     site_site_basis_values, site_cluster_masks,
+                    end_sites[event_index, 0], hop_codes[event_index, 0], end_sites[event_index, 1], hop_codes[event_index, 1],
                 )
             delta_e_site = direction * (np.dot(site_corr, site_keci) + site_empty_cluster)
         e_barrier = e_kra + delta_e_site / 2

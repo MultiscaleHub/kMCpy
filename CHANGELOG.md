@@ -385,6 +385,22 @@ run instead of the last sample.
 
 ### Fixes
 
+- Site-centered LCE models (`HopEvents(site=...)`, the NASICON setup) gave
+  wrong rates for hops backwards, in every version before 0.5. The
+  environment of a site-centered event is the local sites around the start
+  site, and the hop's end site is one of them. The NEB entries a model is
+  fitted to always have that end site empty (the moving atom sits at the
+  start), but a hop backwards read it as occupied, by the moving atom
+  itself: E_KRA differed between the two directions of one hop and Delta E
+  did not change sign, so the rates broke detailed balance. Both LCE parts
+  now read the hop's own end sites in their state before the hop in the
+  model's orientation (`kmcpy.models.lce.expansion.environment_states`;
+  the compiled kernel stores rates per arrangement of end sites in the
+  environment), so a hop and its reverse see the same environment. Hops
+  forwards and hop-centered models (`hop=`, whose environments exclude both
+  ends) are unchanged; fitted coefficients stay valid. With the 2022
+  NASICON model at 573 K (x = 2.1 and 2.4) the tracer diffusivity changes
+  by a factor of 3 to 5. The NASICON regression reference was regenerated.
 - Cluster expansions with the occupation (0/1) basis gave wrong kMC rates:
   NEB fitting read occupied sites as 1 and vacant ones as 0, but the
   simulation passed species-state indices (0 for the first species, so

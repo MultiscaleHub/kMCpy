@@ -96,6 +96,7 @@ def _event_correlation(occupation, cluster_site_indices, basis_indices, site_bas
     event_correlation(
         corr, work, occupations, full_env, 1, n_local + 1,
         orbit_offsets, cluster_offsets, sites, basis, site_basis_values, cluster_masks,
+        -1, 0, -1, 0,  # no end site of a hop among these sites
     )
     return corr
 
