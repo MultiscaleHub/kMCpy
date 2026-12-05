@@ -236,7 +236,9 @@ class KMCEngine:
         for _ in range(settings.equilibration_passes):
             self.run_steps(pass_length, compiled_steps)
 
-        event_sites = self.event_lib.mobile_site_indices
+        # The end sites of every event, to replay the event log; not needed without one.
+        logs_events = settings.trajectory_events and settings.trajectory_keyframe_interval is not None
+        event_sites = self.event_lib.mobile_site_indices if logs_events else None
         writer = None
         if output is not None:
             writer = LatticeResultsWriter(output, settings=settings, simulation=record, event_sites=event_sites)

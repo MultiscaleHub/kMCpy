@@ -215,7 +215,7 @@ class Results:
             path,
             settings=self.settings,
             simulation=self.simulation,
-            event_sites=trajectory.event_sites if trajectory is not None else self._event_sites(),
+            event_sites=trajectory.event_sites if trajectory is not None else None,
             versions=self.versions,
             units=self.units,
         )
@@ -247,12 +247,6 @@ class Results:
         finally:
             writer.close()
 
-    def _event_sites(self) -> np.ndarray:
-        if self.path is not None:
-            with h5py.File(self.path, "r") as handle:
-                return handle["events/sites"][()]
-        return np.zeros((0, 2), dtype=np.int32)
-
     @classmethod
     def from_file(cls, path: str | Path) -> "Results":
         """Read a result file written by a run or by ``Results.to``."""
@@ -273,6 +267,9 @@ class Results:
             if isinstance(events, dict) and "arrays_in" in events:
                 group = handle[events.pop("arrays_in")]
                 events.update({name: group[name][()] for name in EVENT_LIBRARY_ARRAYS})
+            occupation = simulation.get("occupation")
+            if isinstance(occupation, dict) and "values_in" in occupation:
+                occupation["values"] = handle[occupation.pop("values_in")][()].tolist()
             units = {key: str(value) for key, value in handle["units"].attrs.items()}
             versions = {
                 name: str(handle.attrs[f"{name}_version"])
@@ -288,7 +285,7 @@ class Results:
             squared_hop_sum = final["squared_hop_sum"][()] if "squared_hop_sum" in final else None
             final_step = int(final.attrs["step"])
             final_time = float(final.attrs["time"])
-            event_sites = handle["events/sites"][()]
+            event_sites = handle["events/sites"][()] if "events/sites" in handle else None
             complete = bool(handle.attrs["complete"])
             trajectory_attrs = dict(handle["trajectory"].attrs) if "trajectory" in handle else None
 

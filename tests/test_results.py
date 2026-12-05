@@ -1,5 +1,6 @@
 """Results, the HDF5 result file, trajectories, settings and old input files."""
 
+import json
 from pathlib import Path
 
 import h5py
@@ -118,9 +119,12 @@ def test_result_file_holds_what_the_run_returns(supercell, tmp_path, model):
         assert handle.attrs["complete"]
         assert handle.attrs["random_seed"] == 3
         assert handle["trajectory/event"].dtype == np.int32
+        assert handle["events/sites"].shape == (len(simulation.resolved_events()), 2)  # to replay the log
+        assert "values_in" in json.loads(handle["simulation"][()])["occupation"]  # a dataset, not JSON text
 
     loaded = kmcpy.Results.from_file(tmp_path / "run.h5")
     _assert_same(loaded, results)
+    assert loaded.simulation["occupation"] == results.simulation["occupation"]
     assert loaded.versions["kmcpy"] == kmcpy.__version__
     np.testing.assert_array_equal(loaded.trajectory.events, results.trajectory.events)
 
@@ -129,6 +133,18 @@ def test_result_file_holds_what_the_run_returns(supercell, tmp_path, model):
     copy = kmcpy.Results.from_file(tmp_path / "copy.h5")
     _assert_same(copy, results)
     np.testing.assert_array_equal(copy.trajectory.times, results.trajectory.times)
+
+
+@pytest.mark.integration
+def test_keyframes_alone_store_no_event_sites(supercell, tmp_path):
+    results = _simulation(supercell, trajectory_keyframe_interval=10).run(output=tmp_path / "run.h5")
+    with h5py.File(tmp_path / "run.h5") as handle:
+        assert "events/sites" not in handle and len(handle["trajectory/keyframe_step"]) > 1
+    loaded = kmcpy.Results.from_file(tmp_path / "run.h5")
+    assert not loaded.trajectory.has_events
+    assert loaded.trajectory.occupation_at(int(loaded.trajectory.keyframe_steps[-1])) == results.trajectory.occupation_at(
+        int(results.trajectory.keyframe_steps[-1])
+    )
 
 
 @pytest.mark.integration

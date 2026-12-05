@@ -74,13 +74,14 @@ class Trajectory:
         *,
         keyframe_interval: int,
         start_step: int,
-        event_sites: np.ndarray,
+        event_sites: np.ndarray | None,
         lattice_structure: "LatticeStructure | None" = None,
     ) -> None:
         self._source = source
         self.keyframe_interval = int(keyframe_interval)
         self.start_step = int(start_step)
-        self.event_sites = np.asarray(event_sites, dtype=np.int64)
+        # The two end sites of each event (only with the event log, which they replay).
+        self.event_sites = None if event_sites is None else np.asarray(event_sites, dtype=np.int64)
         self.lattice_structure = lattice_structure
 
     @property

@@ -7,9 +7,10 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
+import h5py
 import numpy as np
-from monty.serialization import dumpfn
 from ase import Atoms
+from monty.serialization import dumpfn
 from pymatgen.core import Lattice, Structure
 
 from kmcpy.structure.sites import atoms_of_structure
@@ -17,6 +18,11 @@ from kmcpy.structure.species import normalize_species, species_label
 
 if TYPE_CHECKING:
     from kmcpy.structure.lattice_structure import LatticeStructure
+
+#: Initial-state files with these suffixes are HDF5 (others JSON or YAML).
+HDF5_SUFFIXES = (".h5", ".hdf5")
+OCCUPATION_FILETYPE = "kmcpy.occupation"
+OCCUPATION_FORMAT_VERSION = 1
 
 
 class Occupation:
@@ -284,12 +290,24 @@ class Occupation:
         )
 
     def to(self, filename: str | Path) -> None:
-        """Write an initial-state file: the values and the lattice's active-site fingerprint (``as_dict``)."""
-        dumpfn(self.as_dict(), str(filename), indent=2)
+        """Write an initial-state file: the values and the lattice's active-site fingerprint.
+
+        JSON or YAML (``as_dict``), or HDF5 for a ``.h5``/``.hdf5`` name: the
+        values as a compressed ``int8`` dataset, a few MB instead of about
+        3 bytes per site of JSON text for large cells.
+        """
+        if Path(filename).suffix.lower() not in HDF5_SUFFIXES:
+            dumpfn(self.as_dict(), str(filename), indent=2)
+            return
+        with h5py.File(filename, "w") as handle:
+            handle.attrs["filetype"] = OCCUPATION_FILETYPE
+            handle.attrs["format_version"] = OCCUPATION_FORMAT_VERSION
+            handle.attrs["active_site_fingerprint"] = self.lattice_structure.active_site_order.fingerprint
+            handle.create_dataset("values", data=self.values, compression="gzip", compression_opts=4)
 
     @classmethod
     def from_file(cls, filename: str | Path, lattice_structure: "LatticeStructure") -> "Occupation":
-        """Read an initial-state file (JSON/YAML; any form ``from_dict`` accepts).
+        """Read an initial-state file (JSON/YAML in any form ``from_dict`` accepts, or HDF5 from ``to``).
 
         Files written by ``to`` (or ``SimulationState.to``) carry the
         active-site fingerprint, which must match ``lattice_structure``. A
@@ -297,8 +315,13 @@ class Occupation:
         per active site or per site of the supercell) has none: only its
         length can be checked, so it loads with a warning.
         """
-        from kmcpy.io.files import load_raw_data
+        from kmcpy.io.files import load_raw_data, strip_file_header
 
+        if Path(filename).suffix.lower() in HDF5_SUFFIXES:
+            with h5py.File(filename, "r") as handle:
+                data = {**handle.attrs, "values": handle["values"][()]}
+            data = strip_file_header(data, OCCUPATION_FILETYPE, OCCUPATION_FORMAT_VERSION, str(filename))
+            return cls.from_dict(data, lattice_structure)
         data = load_raw_data(filename)
         # Only species indices depend on the site order (random fractions and structures do not).
         indices = data

@@ -56,6 +56,10 @@ def test_from_file_reads_initial_state_files(tmp_path, lattice):
     assert occupation.values.tolist() == [0, 1]
     occupation.to(tmp_path / "written.json")
     assert Occupation.from_file(tmp_path / "written.json", lattice) == occupation  # with its fingerprint
+    occupation.to(tmp_path / "written.h5")  # binary, for large cells
+    assert Occupation.from_file(tmp_path / "written.h5", lattice) == occupation
+    with pytest.raises(ValueError, match="different active sites"):
+        Occupation.from_file(tmp_path / "written.h5", lattice.make_supercell((2, 1, 1), in_place=False))
 
     dumpfn({"type": "random", "fractions": {"Na": 1.0, "P": 1.0}, "seed": 1}, tmp_path / "random.yaml")
     assert Occupation.from_file(tmp_path / "random.yaml", lattice).species == ["Na", "P"]

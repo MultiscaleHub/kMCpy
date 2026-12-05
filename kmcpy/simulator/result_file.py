@@ -24,10 +24,13 @@ the file is marked ``complete`` at the end.
     ├── final/                occupation (int8), displacement (float64 [ions, 3]),
     │                         hop_counter (int64), squared_hop_sum (float64 [ions]),
     │                         step, time
-    ├── events/sites          int32 [n_events, 2]: the two sites of each event
+    ├── events/sites          int32 [n_events, 2]: the two sites of each event, to
+    │                         replay the event log (only with trajectory_events)
     ├── events/library/       the index arrays of an EventLibrary given as events
-                              (mobile_site_indices, local_offsets, local_sites; the
-                              simulation JSON refers to them with "arrays_in")
+    │                         (mobile_site_indices, local_offsets, local_sites; the
+    │                         simulation JSON refers to them with "arrays_in")
+    ├── initial/occupation    the occupation the run started from (the simulation
+    │                         JSON refers to it with "values_in")
     └── trajectory/           only with trajectory_keyframe_interval;
         │                     attrs keyframe_interval, start_step, includes_equilibration
         ├── keyframe_step         int64 [k]
@@ -51,6 +54,7 @@ import numpy as np
 from monty.json import jsanitize
 
 from kmcpy.simulator.transport import BLOCK_FIELDS, TransportSystem
+from kmcpy.structure.occupation import occupation_dtype
 from kmcpy.units import TRANSPORT_PROPERTY_UNITS
 
 if TYPE_CHECKING:
@@ -94,6 +98,8 @@ _COMPRESSION = {"compression": "gzip", "compression_opts": 4}
 
 # Index arrays of an EventLibrary in the simulation record, stored as datasets.
 EVENT_LIBRARY_ARRAYS = ("mobile_site_indices", "local_offsets", "local_sites")
+#: Dataset of the initial occupation of the recorded simulation.
+INITIAL_OCCUPATION = "initial/occupation"
 
 
 def library_versions() -> dict[str, str]:
@@ -202,6 +208,15 @@ class ResultsWriter:
             simulation["events"] = {
                 **{key: value for key, value in events.items() if key not in EVENT_LIBRARY_ARRAYS},
                 "arrays_in": "events/library",
+            }
+        occupation = simulation.get("occupation")
+        if isinstance(occupation, Mapping) and "values" in occupation:
+            # The initial occupation, one value per active site: a compressed dataset, not JSON text.
+            values = np.asarray(occupation["values"])
+            handle.create_dataset(INITIAL_OCCUPATION, data=values.astype(occupation_dtype(int(values.max(initial=0)) + 1)), **_COMPRESSION)
+            simulation["occupation"] = {
+                **{key: value for key, value in occupation.items() if key != "values"},
+                "values_in": INITIAL_OCCUPATION,
             }
         handle["simulation"] = json.dumps(jsanitize(simulation, strict=False, allow_bson=False))
         unit_group = handle.create_group("units")
@@ -330,9 +345,10 @@ class ResultsWriter:
 class LatticeResultsWriter(ResultsWriter):
     """``ResultsWriter`` plus the lattice parts: event sites, occupations, trajectory (internal)."""
 
-    def __init__(self, path: str | Path, *, event_sites: np.ndarray, **options: Any) -> None:
+    def __init__(self, path: str | Path, *, event_sites: np.ndarray | None, **options: Any) -> None:
         super().__init__(path, **options)
-        self.handle.create_dataset("events/sites", data=np.asarray(event_sites, dtype=np.int32), **_COMPRESSION)
+        if event_sites is not None:
+            self.handle.create_dataset("events/sites", data=np.asarray(event_sites, dtype=np.int32), **_COMPRESSION)
         self.handle.flush()
 
     def start_trajectory(self, *, keyframe_interval: int, start_step: int, n_sites: int, events: bool) -> None:

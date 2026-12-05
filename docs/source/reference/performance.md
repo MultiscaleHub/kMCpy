@@ -137,8 +137,8 @@ holds, and what each part costs:
 | Part | Size |
 |---|---|
 | `final/`: displacement, hop counter and squared hop sum of each mobile ion | 40 bytes per ion |
-| `final/occupation` | 1 byte per active site, compressed |
-| `events/sites`: the two end sites of each event | 8 bytes per event, about 2 compressed |
+| `final/occupation`, `initial/occupation` | 1 byte per active site each, compressed |
+| `events/sites`: the two end sites of each event, to replay the event log (only with `trajectory_events: true`) | 8 bytes per event, about 2 compressed |
 | `events/library/`: the events, when `events=` is an `EventLibrary` object (not a generator or a file) | 4 bytes per event site, about 0.6 compressed |
 | `series/`, `blocks/` | about 330 kB for up to 4096 samples (stored in blocks of 4096 values), then 8 bytes per value |
 | `trajectory/` keyframes (`trajectory_keyframe_interval`) | 1 byte per active site per keyframe, often about 0.1 compressed |
@@ -148,8 +148,8 @@ Measured with the fitted LCE, one keyframe per pass:
 
 | Supercell | Steps | Default | With keyframes | With keyframes and the event log |
 |---|---:|---:|---:|---:|
-| 8x8x8 (7,168 active sites) | 409,600 (100 passes) | 0.55 MB | 0.63 MB | 3.9 MB |
-| 24x24x24 (193,536 active sites) | 1,105,920 (10 passes) | 4.7 MB | 4.9 MB | 14.3 MB |
+| 8x8x8 (7,168 active sites) | 409,600 (100 passes) | 0.52 MB | 0.59 MB | 3.9 MB |
+| 24x24x24 (193,536 active sites) | 1,105,920 (10 passes) | 3.8 MB | 4.0 MB | 13.8 MB |
 
 The event log is what grows with the length of a run. Turn it on only
 when you need every step; keyframes are enough to look at configurations

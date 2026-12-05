@@ -540,6 +540,16 @@ run instead of the last sample.
 
 ### Performance
 
+- Smaller result files: the end sites of every event (`events/sites`) are
+  stored only with the event log, which is what they replay, and the
+  recorded initial occupation is a compressed dataset (`initial/occupation`)
+  instead of a list in the simulation JSON. NASICON 24x24x24: 3.8 MB instead
+  of 4.7 MB.
+- `Occupation.to("start.h5")` writes an initial-state file as HDF5 (a
+  compressed `int8` dataset with the filetype header and the active-site
+  fingerprint as attributes); `Occupation.from_file` and the `occupation`
+  slot read it. For 100 million atoms (29 million active sites) it is about
+  5 MB, read in 0.1 s, instead of 84 MB of JSON read in 4 s.
 - Less memory for large systems: the tracker keeps only the cell volume and
   the hop vectors, not the coordinates and species of every active site;
   the ion index and the hop-state lookup use smaller arrays, and
