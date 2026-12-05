@@ -16,7 +16,7 @@ import numba as nb
 import numpy as np
 import pandas as pd
 
-from pymatgen.core import Structure
+from kmcpy.structure.active_site_order import ActiveSites
 from kmcpy.simulator.property import (
     BUILTIN_PROPERTY_FIELDS,
     PropertyPlan,
@@ -108,7 +108,7 @@ class Tracker:
     def __init__(
         self,
         *,
-        structure: Structure,
+        structure: ActiveSites,
         initial_state: "SimulationState",
         mobile_species: str,
         mobile_charge: float,

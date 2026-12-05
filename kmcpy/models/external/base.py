@@ -16,7 +16,7 @@ from typing import Any, Optional
 import warnings
 
 import numpy as np
-from pymatgen.core import Lattice, Structure
+from pymatgen.optimization.neighbors import find_points_in_spheres
 
 from kmcpy.callables import resolve_callable_reference, supported_keyword_names
 from kmcpy.models.base import PropertyModel
@@ -221,12 +221,13 @@ class ExternalPropertyModel(PropertyModel):
                 f"{type(self).__name__} interaction_cutoff needs active-site positions; "
                 "pass active_site_order or use events generated from a LatticeStructure."
             )
-        active_sites = Structure(
-            Lattice(order.supercell_lattice),
-            ["H"] * order.active_site_count,
-            order.active_site_frac_coords,
+        lattice = np.ascontiguousarray(order.supercell_lattice, dtype=float)
+        cart_coords = np.ascontiguousarray(np.asarray(order.active_site_frac_coords, dtype=float) @ lattice)
+        centers, points, _, distances = find_points_in_spheres(
+            cart_coords, cart_coords, r=float(self.interaction_cutoff), pbc=np.ones(3, dtype=np.int64), lattice=lattice
         )
-        centers, points, _, _ = active_sites.get_neighbor_list(self.interaction_cutoff)
+        keep = distances > 1e-8  # not the site itself
+        centers, points = centers[keep], points[keep]
         neighbors = [set() for _ in range(order.active_site_count)]
         for center, point in zip(centers.tolist(), points.tolist()):
             neighbors[center].add(point)

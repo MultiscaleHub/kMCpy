@@ -13,9 +13,9 @@ events      ``EventLibrary``, an event-file path, or an object with      ``HopEv
             (``LCEBarrierModel.build``)
 model       a rate model object or a model-file path (any            ``RuleBarrierModel``,
             registered model type)                                   ``LCEBarrierModel``, ...
-occupation  an ``Occupation``, an ordered pymatgen ``Structure``,    ``Occupation.random``
-            an initial-state file path, a list of species
-            indices, a ``{type: random, ...}`` entry
+occupation  an ``Occupation``, an ASE ``Atoms``, an ordered          ``Occupation.random``
+            pymatgen ``Structure``, an initial-state file path, a
+            list of species indices, a ``{type: random, ...}`` entry
             (``Occupation.from_dict``), or an object with
             ``build(lattice_structure) -> Occupation``
 ==========  =======================================================  ==========================
@@ -59,6 +59,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Mapping, Sequence
 
+from ase import Atoms
 from pymatgen.core import Structure
 
 from kmcpy.event import EventLibrary
@@ -337,7 +338,7 @@ class Simulation:
             "lattice_structure": lattice_structure_spec(self.lattice_structure),
             "events": events,
             "model": model_spec(self.model),
-            "occupation": occupation_spec(self.occupation),
+            "occupation": occupation_spec(self.occupation, self.lattice_structure),
             "run": run,
         }
 
@@ -435,6 +436,8 @@ def _resolve_occupation(occupation: Any, lattice_structure: LatticeStructure) ->
                 "create it on the simulated lattice (after make_supercell)."
             )
         return occupation.copy()
+    if isinstance(occupation, Atoms):
+        return Occupation.from_atoms(lattice_structure, occupation)
     if isinstance(occupation, Structure):
         return Occupation.from_structure(lattice_structure, occupation)
     if isinstance(occupation, (str, Path)):
@@ -444,7 +447,7 @@ def _resolve_occupation(occupation: Any, lattice_structure: LatticeStructure) ->
     if isinstance(occupation, Sequence):
         return Occupation(lattice_structure, occupation)
     raise TypeError(
-        "occupation must be an Occupation, an ordered Structure, an initial-state file path, "
+        "occupation must be an Occupation, an ASE Atoms, an ordered Structure, an initial-state file path, "
         "a list of species indices, an occupation entry such as {'type': 'random', ...}, "
         "or an object with build(lattice_structure) -> Occupation"
     )

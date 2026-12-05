@@ -67,15 +67,16 @@ from kmcpy.structure import Occupation
 occupation = Occupation.random(lattice, {"Na": 0.75}, seed=1)   # random start, exact fractions
 final = results.final_occupation                                # after a run
 print(final.counts())     # {"Na": ..., "X": ..., ...}
-final.as_structure()      # ordered pymatgen Structure (vacancies left out)
+final.as_atoms()          # ASE Atoms (vacancies left out)
+final.as_structure()      # the same as an ordered pymatgen Structure
 ```
 
-`Occupation.from_structure(lattice, structure)` reads an ordered (for example
-relaxed) pymatgen `Structure` of the simulated cell, and
-`Occupation.from_atoms(lattice, atoms)` an ASE `Atoms`. For large cells the
-`Atoms` route is cheaper: an `Atoms` is a few arrays, while a `Structure` is
-one Python object per atom (about 20 times the memory and 50 times the time
-to build).
+`Occupation.from_atoms(lattice, atoms)` reads an ASE `Atoms` of the
+simulated cell (for example a relaxed one), and
+`Occupation.from_structure(lattice, structure)` an ordered pymatgen
+`Structure`. For large cells prefer ASE: an `Atoms` is a few arrays, while a
+`Structure` is one Python object per atom (about 20 times the memory and 50
+times the time to build).
 
 In `Occupation.random`, each fraction is a share of the active sites that
 allow that species, and the sites no listed species takes get the first
@@ -95,7 +96,7 @@ Each slot accepts files or objects:
 |---|---|
 | `events` | an event-file path, an `EventLibrary`, or a generator such as `kmcpy.HopEvents(cutoff=4.0)`; leave it out for a model from `LCEBarrierModel.build`, which brings its own hop |
 | `model` | a model-file path of any registered type, or a model object such as `RuleBarrierModel` or `LCEBarrierModel` |
-| `occupation` | an `Occupation`, an ordered pymatgen `Structure`, a list of active-site occupations, or an initial-state file path (`Occupation.to` writes one with the lattice's active-site fingerprint; a hand-written list of indices loads with a warning, since only its length can be checked) |
+| `occupation` | an `Occupation`, an ASE `Atoms`, an ordered pymatgen `Structure`, a list of active-site occupations, or an initial-state file path (`Occupation.to` writes one with the lattice's active-site fingerprint; a hand-written list of indices loads with a warning, since only its length can be checked) |
 
 `kmcpy.HopEvents` picks the hops in one of three ways:
 

@@ -635,6 +635,7 @@ name = "kmcpy"
 version = "0.5.0"
 source = { editable = "." }
 dependencies = [
+    { name = "ase" },
     { name = "atommatch" },
     { name = "h5py" },
     { name = "monty" },
@@ -650,7 +651,6 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
-    { name = "ase" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
@@ -665,7 +665,7 @@ gui = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ase", marker = "extra == 'dev'", specifier = ">=3.23" },
+    { name = "ase", specifier = ">=3.23" },
     { name = "atommatch", specifier = ">=0.3.1" },
     { name = "gooey", marker = "extra == 'gui'" },
     { name = "h5py", specifier = ">=3.10" },

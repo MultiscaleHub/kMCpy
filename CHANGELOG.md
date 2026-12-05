@@ -82,9 +82,13 @@ run instead of the last sample.
   the flags that described a run on the command line are removed.
   `kmcpy init` writes only the sectioned template; `--format configuration`
   is removed.
-- `Occupation.from_atoms(lattice, atoms)` reads an ASE `Atoms` of the
-  simulated cell like `from_structure` does, without building a pymatgen
-  `Structure` (much cheaper for large cells). ASE is not a dependency.
+- ASE is a dependency. `Occupation.from_atoms(lattice, atoms)` and
+  `Occupation.as_atoms()` read and write a configuration as an ASE `Atoms`,
+  and the `occupation` slot of `Simulation` takes one (an input file stores
+  it as values with the fingerprint). For large cells this is much cheaper
+  than a pymatgen `Structure`.
+- `Occupation.as_structure()` builds the structure in one go (8x8x8 NASICON:
+  0.25 s instead of 9 s); it no longer has the `supercell` site property.
 - `Occupation.to` writes an initial-state file with the values and the
   lattice's active-site fingerprint; `Occupation.from_file` checks it. A file
   of species indices without a fingerprint (hand-written

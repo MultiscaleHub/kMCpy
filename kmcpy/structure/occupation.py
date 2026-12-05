@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import numpy as np
 from monty.serialization import dumpfn
-from pymatgen.core import Structure
+from ase import Atoms
+from pymatgen.core import Lattice, Structure
 
 from kmcpy.structure.sites import atoms_of_structure
-from kmcpy.structure.species import is_vacancy_species, normalize_species, species_label
+from kmcpy.structure.species import normalize_species, species_label
 
 if TYPE_CHECKING:
     from kmcpy.structure.lattice_structure import LatticeStructure
@@ -26,7 +27,7 @@ class Occupation:
     ``i``-th allowed species of that site, e.g. ``0`` = Na and ``1`` = vacancy for a site allowing
     ``["Na", "X"]``. Fixed sites are not included.
 
-    Create one with ``random``, ``from_structure`` or ``from_atoms`` (ASE), from values
+    Create one with ``random``, ``from_atoms`` (ASE) or ``from_structure`` (pymatgen), from values
     (``Occupation(lattice, [0, 1, ...])``), or from an input-file entry or
     initial-state file (``from_dict``, ``from_file``); pass it as a
     simulation's ``occupation``. Values of the full structure (fixed sites
@@ -142,9 +143,7 @@ class Occupation:
         """Read an ASE ``Atoms`` of the simulated cell, e.g. a relaxed one.
 
         Same rules as ``from_structure`` (cell within 5%, every fixed atom,
-        vacancies left out, any atom order), read from ``atoms.cell``,
-        ``atoms.positions`` and the chemical symbols. ASE is not needed by
-        kMCpy itself; any object with these works.
+        vacancies left out, any atom order); the reverse is ``as_atoms``.
         """
         cell = np.asarray(atoms.cell, dtype=float)
         return cls._from_positions(lattice_structure, cell, atoms.positions, atoms.get_chemical_symbols(), tol=tol)
@@ -191,25 +190,40 @@ class Occupation:
                     counts[states[state]] += count
         return dict(counts)
 
+    def as_atoms(self) -> Atoms:
+        """This configuration as an ASE ``Atoms`` (vacancies left out), in the site order of ``as_structure``."""
+        lattice, frac_coords, _, labels = self._occupied_sites()
+        return Atoms(labels.tolist(), scaled_positions=frac_coords, cell=lattice.matrix, pbc=True)
+
     def as_structure(self) -> Structure:
         """This configuration as an ordered pymatgen ``Structure`` (vacancies left out).
 
-        Sites are in the order of ``LatticeStructure.as_structure``; the
-        reverse is ``from_structure``.
+        Sites are in the order of ``LatticeStructure.as_structure`` and keep
+        the template's species (with oxidation states) and site properties
+        such as CIF labels; the reverse is ``from_structure``.
         """
+        lattice, frac_coords, unit_site, labels = self._occupied_sites()
+        template = self.lattice_structure.active_site_order.template_structure
+        own = [site.specie for site in template]
+        species = [
+            own[unit] if label == species_label(own[unit]) else normalize_species(label)
+            for unit, label in zip(unit_site.tolist(), labels.tolist())
+        ]
+        properties = {
+            name: [values[unit] for unit in unit_site.tolist()]
+            for name, values in template.site_properties.items()
+            if not name.startswith("_kmcpy_")
+        }
+        return Structure(lattice, species, frac_coords, site_properties=properties)
+
+    def _occupied_sites(self) -> tuple[Lattice, np.ndarray, np.ndarray, np.ndarray]:
+        """Lattice, fractional coordinates, unit-cell site and species label of every occupied site."""
         order = self.lattice_structure.active_site_order
-        structure = order.full_structure()
-        vacancies = []
-        for original, label in zip(order.active_to_original, self.species):
-            if is_vacancy_species(label):
-                vacancies.append(original)
-                continue
-            template_specie = structure[original].specie
-            # Keep the template species (with its oxidation state) for its own label.
-            specie = template_specie if label == species_label(template_specie) else normalize_species(label)
-            structure.replace(original, specie, properties=structure[original].properties)
-        structure.remove_sites(vacancies)
-        return structure
+        lattice, frac_coords, unit_site = order.supercell_sites()
+        labels = np.asarray(order.species_by_primitive_site, dtype=object)[unit_site]
+        labels[np.asarray(order.active_to_original, dtype=np.int64)] = self.species
+        occupied = labels != "X"
+        return lattice, frac_coords[occupied], unit_site[occupied], labels[occupied]
 
     def copy(self) -> "Occupation":
         """An independent copy on the same lattice structure."""

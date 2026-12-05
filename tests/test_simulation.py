@@ -106,6 +106,18 @@ def test_models_and_occupations_are_interchangeable(supercell, tmp_path):
     _same_results(first, second)
     assert first.time > 0
 
+    # An ASE Atoms (or a pymatgen Structure) of the same configuration is the same start.
+    start = simulation.occupation
+    for occupation in (start.as_atoms(), start.as_structure()):
+        run = kmcpy.Simulation(
+            supercell, events=simulation.events, model=simulation.model, occupation=occupation, **simulation.settings.as_dict()
+        )
+        _same_results(first, run.run())
+    # Written input files store an Atoms start as values with the fingerprint.
+    run.occupation = start.as_atoms()
+    run.to(tmp_path / "atoms.yaml")
+    _same_results(first, kmcpy.Simulation.from_file(tmp_path / "atoms.yaml").run())
+
 
 @pytest.mark.unit
 def test_random_occupation_places_exact_fractions(supercell):

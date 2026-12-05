@@ -66,7 +66,8 @@ for step, time, occupation in trajectory.frames(every=500):
 
 Steps count all steps, equilibration included; only production steps are
 recorded. Occupations are `Occupation` objects (species indices of the
-active sites; `as_structure()` gives a pymatgen `Structure`). Keyframes alone
+active sites; `as_atoms()` gives an ASE `Atoms`, `as_structure()` a pymatgen
+`Structure`). Keyframes alone
 take one byte per active site each; the event log takes 12 bytes per step.
 
 ## Attached Properties

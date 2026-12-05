@@ -14,6 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from ase import Atoms
 from pymatgen.core import Structure
 
 from kmcpy.event import EventLibrary
@@ -154,7 +155,9 @@ def model_spec(model: Any) -> Any:
         return _not_reloadable(model)
 
 
-def occupation_spec(occupation: Any) -> Any:
+def occupation_spec(occupation: Any, lattice_structure: LatticeStructure) -> Any:
+    if isinstance(occupation, Atoms):  # stored as values, not as the whole cell
+        occupation = Occupation.from_atoms(lattice_structure, occupation)
     if isinstance(occupation, (str, Path)):
         return {"file": str(occupation)}
     if isinstance(occupation, Occupation):
