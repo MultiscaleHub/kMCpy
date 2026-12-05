@@ -39,6 +39,7 @@ the file is marked ``complete`` at the end.
         ├── event                 int32 [n_steps]   only with trajectory_events
         └── time                  float64 [n_steps] only with trajectory_events
 
+Index datasets are ``int32``, or ``int64`` beyond 2**31 sites or events.
 Occupations are species indices of the active sites. Numeric datasets are
 chunked and compressed. A change to the layout increases ``format_version``.
 """
@@ -53,6 +54,7 @@ import h5py
 import numpy as np
 from monty.json import jsanitize
 
+from kmcpy.event.library import index_dtype
 from kmcpy.simulator.transport import BLOCK_FIELDS, TransportSystem
 from kmcpy.structure.occupation import occupation_dtype
 from kmcpy.units import TRANSPORT_PROPERTY_UNITS
@@ -348,10 +350,13 @@ class LatticeResultsWriter(ResultsWriter):
     def __init__(self, path: str | Path, *, event_sites: np.ndarray | None, **options: Any) -> None:
         super().__init__(path, **options)
         if event_sites is not None:
-            self.handle.create_dataset("events/sites", data=np.asarray(event_sites, dtype=np.int32), **_COMPRESSION)
+            event_sites = np.asarray(event_sites)
+            dtype = index_dtype(int(event_sites.max(initial=0)) + 1)
+            self.handle.create_dataset("events/sites", data=event_sites.astype(dtype, copy=False), **_COMPRESSION)
         self.handle.flush()
 
-    def start_trajectory(self, *, keyframe_interval: int, start_step: int, n_sites: int, events: bool) -> None:
+    def start_trajectory(self, *, keyframe_interval: int, start_step: int, n_sites: int, n_events: int | None) -> None:
+        """Start the trajectory group; with ``n_events`` (the library's event count) also the event log."""
         group = self.handle.create_group("trajectory")
         group.attrs["keyframe_interval"] = int(keyframe_interval)
         group.attrs["start_step"] = int(start_step)
@@ -367,8 +372,8 @@ class LatticeResultsWriter(ResultsWriter):
             chunks=(rows, max(1, n_sites)),
             **_COMPRESSION,
         )
-        if events:
-            group.create_dataset("event", shape=(0,), maxshape=(None,), dtype=np.int32, chunks=(2**16,), **_COMPRESSION)
+        if n_events is not None:
+            group.create_dataset("event", shape=(0,), maxshape=(None,), dtype=index_dtype(n_events), chunks=(2**16,), **_COMPRESSION)
             group.create_dataset("time", shape=(0,), maxshape=(None,), dtype=np.float64, chunks=(2**16,), **_COMPRESSION)
 
     def append_keyframe(self, step: int, time: float, occupation: np.ndarray) -> None:
@@ -379,7 +384,7 @@ class LatticeResultsWriter(ResultsWriter):
 
     def append_events(self, events: np.ndarray, times: np.ndarray) -> None:
         group = self.handle["trajectory"]
-        self._append(group["event"], np.asarray(events, dtype=np.int32))
+        self._append(group["event"], np.asarray(events, dtype=group["event"].dtype))
         self._append(group["time"], np.asarray(times, dtype=np.float64))
 
     def write_final(

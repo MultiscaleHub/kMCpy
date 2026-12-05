@@ -30,6 +30,7 @@ def _make_tracker(occupations=(0, 1, 1), mobile_species="Na", plan=None, lookup=
         volume=1.0,
         hop_vectors=HOP,
         hop_state_lookup=lookup,
+        n_events=1,
         initial_state=state,
         mobile_species=mobile_species,
         mobile_charge=1.0,

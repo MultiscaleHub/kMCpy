@@ -540,6 +540,9 @@ run instead of the last sample.
 
 ### Performance
 
+- The event log, the event sites of the result file and the tracker's ion
+  index switch to `int64` beyond 2**31 events, sites or ions, like the
+  event library already did, instead of overflowing `int32`.
 - Smaller result files: the end sites of every event (`events/sites`) are
   stored only with the event log, which is what they replay, and the
   recorded initial occupation is a compressed dataset (`initial/occupation`)

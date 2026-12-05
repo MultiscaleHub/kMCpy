@@ -36,6 +36,7 @@ from kmcpy.simulator.trajectory import ArraySource, Trajectory
 from kmcpy.simulator.transport import BLOCK_FIELDS, TransportSystem
 from kmcpy.event import event_direction
 from kmcpy.event.direction import INVALID_STATE, HopStateLookup
+from kmcpy.event.library import index_dtype
 
 if TYPE_CHECKING:
     from kmcpy.simulator.state import SimulationState
@@ -109,6 +110,7 @@ class Tracker:
         volume: float,
         hop_vectors: np.ndarray,
         hop_state_lookup: HopStateLookup,
+        n_events: int,
         initial_state: "SimulationState",
         mobile_species: str,
         mobile_charge: float,
@@ -178,7 +180,7 @@ class Tracker:
         self.start_step = int(initial_state.step)
         self._keyframes: list[tuple[int, float, np.ndarray]] = []
         self._last_keyframe_step: int | None = None
-        self._logged_events = _GrowingArray(np.int32)
+        self._logged_events = _GrowingArray(index_dtype(n_events))
         self._logged_times = _GrowingArray(np.float64)
         self._events_in_memory: list[tuple[np.ndarray, np.ndarray]] = []
         if keyframe_interval is not None:
@@ -187,7 +189,7 @@ class Tracker:
                     keyframe_interval=keyframe_interval,
                     start_step=self.start_step,
                     n_sites=len(initial_state.occupations),
-                    events=self.record_events,
+                    n_events=n_events if self.record_events else None,
                 )
             self._record_keyframe(self.start_step, float(initial_state.time))
 
@@ -408,7 +410,7 @@ class Tracker:
         when it disagrees with ``mobile_ion_specie_locations``.
         """
         if self._ion_at_site is None:
-            self._ion_at_site = np.empty(len(self.state.occupations), dtype=np.int32)  # ion rows fit int32
+            self._ion_at_site = np.empty(len(self.state.occupations), dtype=index_dtype(self.n_mobile_ion_specie))
             index_ions_by_site.py_func(self.mobile_ion_specie_locations, self._ion_at_site)
         return self._ion_at_site
 
@@ -523,7 +525,7 @@ class Tracker:
                 }
                 if self.record_events:
                     blocks = self._events_in_memory
-                    arrays["event"] = np.concatenate([b[0] for b in blocks]) if blocks else np.zeros(0, np.int32)
+                    arrays["event"] = np.concatenate([b[0] for b in blocks]) if blocks else self._logged_events.values()[:0].copy()
                     arrays["time"] = np.concatenate([b[1] for b in blocks]) if blocks else np.zeros(0)
                 source = ArraySource(arrays)
             trajectory = Trajectory(

@@ -229,7 +229,7 @@ class Results:
                     keyframe_interval=trajectory.keyframe_interval,
                     start_step=trajectory.start_step,
                     n_sites=len(_values(self.final_occupation)),
-                    events=trajectory.has_events,
+                    n_events=len(trajectory.event_sites) if trajectory.has_events else None,
                 )
                 for step, time, occupation in trajectory.frames():
                     writer.append_keyframe(step, time, _values(occupation))

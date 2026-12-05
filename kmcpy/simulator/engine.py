@@ -248,6 +248,7 @@ class KMCEngine:
                 volume=self.active_site_order.supercell_volume,
                 hop_vectors=self.hop_vectors,
                 hop_state_lookup=self.hop_state_lookup,
+                n_events=len(self.event_lib),
                 initial_state=self.state,
                 mobile_species=self.mobile_species,
                 mobile_charge=self.mobile_charge,

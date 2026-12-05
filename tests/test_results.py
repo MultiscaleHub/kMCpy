@@ -12,7 +12,7 @@ import kmcpy
 from kmcpy.cli.main import main as kmcpy_main
 from kmcpy.io.files import load_raw_data
 from kmcpy.simulator import SimulationSettings
-from kmcpy.simulator.result_file import RESULTS_FILETYPE, RESULTS_FORMAT_VERSION
+from kmcpy.simulator.result_file import RESULTS_FILETYPE, RESULTS_FORMAT_VERSION, LatticeResultsWriter
 from kmcpy.cli.convert import upgrade_input
 from kmcpy.simulator.input_file import INPUT_FORMAT_VERSION
 from kmcpy.simulator.tracker import CallbackExecutionError
@@ -133,6 +133,19 @@ def test_result_file_holds_what_the_run_returns(supercell, tmp_path, model):
     copy = kmcpy.Results.from_file(tmp_path / "copy.h5")
     _assert_same(copy, results)
     np.testing.assert_array_equal(copy.trajectory.times, results.trajectory.times)
+
+
+@pytest.mark.unit
+def test_index_datasets_are_int64_beyond_2_31(tmp_path):
+    settings = SimulationSettings(temperature=300.0, kmc_passes=1)
+    big = 2**31 + 1
+    writer = LatticeResultsWriter(tmp_path / "big.h5", settings=settings, simulation={}, event_sites=np.array([[0, big]]))
+    writer.start_trajectory(keyframe_interval=1, start_step=0, n_sites=2, n_events=big)
+    writer.append_events(np.array([big - 1]), np.array([0.5]))
+    writer.close()
+    with h5py.File(tmp_path / "big.h5") as handle:
+        assert handle["events/sites"].dtype == np.int64 and handle["events/sites"][0, 1] == big
+        assert handle["trajectory/event"].dtype == np.int64 and handle["trajectory/event"][0] == big - 1
 
 
 @pytest.mark.integration
