@@ -71,7 +71,11 @@ final.as_structure()      # ordered pymatgen Structure (vacancies left out)
 ```
 
 `Occupation.from_structure(lattice, structure)` reads an ordered (for example
-relaxed) pymatgen `Structure` of the simulated cell.
+relaxed) pymatgen `Structure` of the simulated cell, and
+`Occupation.from_atoms(lattice, atoms)` an ASE `Atoms`. For large cells the
+`Atoms` route is cheaper: an `Atoms` is a few arrays, while a `Structure` is
+one Python object per atom (about 20 times the memory and 50 times the time
+to build).
 
 In `Occupation.random`, each fraction is a share of the active sites that
 allow that species, and the sites no listed species takes get the first

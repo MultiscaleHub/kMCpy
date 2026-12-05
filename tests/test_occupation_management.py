@@ -100,6 +100,19 @@ def test_relaxed_strained_and_reordered_structures_are_read(supercell):
 
 
 @pytest.mark.unit
+def test_ase_atoms_are_read_like_structures(supercell):
+    Atoms = pytest.importorskip("ase").Atoms
+    truth = Occupation.random(supercell, {"Na": 0.5, "P": 0.5}, seed=3)
+    relaxed = _relaxed(truth.as_structure(), seed=4)
+    atoms = Atoms(
+        [site.specie.symbol for site in relaxed], positions=relaxed.cart_coords, cell=relaxed.lattice.matrix, pbc=True
+    )
+    assert Occupation.from_atoms(supercell, atoms) == truth
+    with pytest.raises(ValueError, match="fixed site"):
+        Occupation.from_atoms(supercell, atoms[[atom.symbol in {"Na", "Si", "P"} for atom in atoms]])
+
+
+@pytest.mark.unit
 def test_structures_that_do_not_fit_the_cell_raise(supercell):
     structure = Occupation.random(supercell, {"Na": 0.5, "P": 0.5}, seed=3).as_structure()
 

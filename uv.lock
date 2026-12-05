@@ -17,6 +17,20 @@ resolution-markers = [
 ]
 
 [[package]]
+name = "ase"
+version = "3.30.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "matplotlib" },
+    { name = "numpy" },
+    { name = "scipy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a4/39/16ec32472c121d801aa079b0cf9bd7ab770c131d708680c6d99ce2ab5a5e/ase-3.30.0.tar.gz", hash = "sha256:59e1b1e5aa208775a6eb845d4d163450015fa7390851f3e7b73dee020cd830ff", size = 2504858, upload-time = "2026-11-27T15:00:36.287Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a8/f1/ba6f50c7a3e2735094326f9f73fdf96c58b32974c670a3789724d74d61ba/ase-3.30.0-py3-none-any.whl", hash = "sha256:09b3d209e8da4304af1102e1b9a5a62a12fb973e6a4cc2f5b4dec553e37301b2", size = 3072113, upload-time = "2026-11-27T15:00:32.868Z" },
+]
+
+[[package]]
 name = "atommatch"
 version = "0.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -636,6 +650,7 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
+    { name = "ase" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "pytest-xdist" },
@@ -650,6 +665,7 @@ gui = [
 
 [package.metadata]
 requires-dist = [
+    { name = "ase", marker = "extra == 'dev'", specifier = ">=3.23" },
     { name = "atommatch", specifier = ">=0.3.1" },
     { name = "gooey", marker = "extra == 'gui'" },
     { name = "h5py", specifier = ">=3.10" },

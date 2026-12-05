@@ -82,6 +82,9 @@ run instead of the last sample.
   the flags that described a run on the command line are removed.
   `kmcpy init` writes only the sectioned template; `--format configuration`
   is removed.
+- `Occupation.from_atoms(lattice, atoms)` reads an ASE `Atoms` of the
+  simulated cell like `from_structure` does, without building a pymatgen
+  `Structure` (much cheaper for large cells). ASE is not a dependency.
 - `Occupation.to` writes an initial-state file with the values and the
   lattice's active-site fingerprint; `Occupation.from_file` checks it. A file
   of species indices without a fingerprint (hand-written

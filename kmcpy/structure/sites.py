@@ -26,21 +26,32 @@ ATOM_SITE_TOLERANCE = 1.0
 CELL_TOLERANCE = 0.05
 
 
+def atoms_of_structure(structure: Structure) -> tuple[np.ndarray, np.ndarray, list[str]]:
+    """Cell (rows, Angstrom), Cartesian coordinates and species labels of an ordered structure."""
+    if not structure.is_ordered:
+        raise ValueError("The structure has partial occupancies; give an ordered structure.")
+    return structure.lattice.matrix, structure.cart_coords, [species_label(site.specie) for site in structure]
+
+
 def assign_atoms_to_sites(
-    structure: Structure,
+    atom_cell,
+    cart_coords,
+    labels: Sequence[str],
     site_frac_coords,
     site_species: Sequence[Sequence[str]],
     cell_matrix,
     tol: float = ATOM_SITE_TOLERANCE,
     cell_tol: float = CELL_TOLERANCE,
 ) -> np.ndarray:
-    """Index of the site that each atom of ``structure`` sits on.
+    """Index of the site that each atom sits on.
 
-    The sites are fractional positions in a cell with lattice ``cell_matrix``
-    (rows, Angstrom); ``site_species[i]`` are the species labels (``"Na"``,
-    ``"X"``, ...) allowed on site ``i``. ``structure`` must have the same cell
-    within ``cell_tol``; positions are compared in the structure's own lattice,
-    so a strained cell reads the same. Each atom goes to the nearest site
+    The atoms are at ``cart_coords`` (Angstrom) with species ``labels`` in
+    the periodic cell ``atom_cell`` (rows, Angstrom); ``atoms_of_structure``
+    gives these for a pymatgen ``Structure``. The sites are fractional
+    positions in a cell with lattice ``cell_matrix``; ``site_species[i]`` are
+    the species labels (``"Na"``, ``"X"``, ...) allowed on site ``i``.
+    ``atom_cell`` must be the same cell within ``cell_tol``; positions are
+    compared in the atoms' own cell, so a strained cell reads the same. Each atom goes to the nearest site
     (minimum image) that allows its species, which must be within ``tol``
     Angstrom; oxidation states are ignored. The next such site must be at
     least twice as far, otherwise the atom has moved too far towards it to
@@ -52,19 +63,17 @@ def assign_atoms_to_sites(
             of this cell), an atom is between two sites, or two atoms are on
             one site.
     """
-    lattice = np.ascontiguousarray(structure.lattice.matrix, dtype=float)
+    lattice = np.ascontiguousarray(atom_cell, dtype=float)
     cell = np.asarray(cell_matrix, dtype=float)
     if np.any(np.linalg.norm(lattice - cell, axis=1) > cell_tol * np.linalg.norm(cell, axis=1)):
         raise ValueError(
-            f"The structure's lattice (a, b, c = {np.round(structure.lattice.abc, 3).tolist()} Angstrom) "
+            f"The structure's lattice (a, b, c = {np.round(np.linalg.norm(lattice, axis=1), 3).tolist()} Angstrom) "
             f"is not this cell (a, b, c = {np.round(np.linalg.norm(cell, axis=1), 3).tolist()} Angstrom) "
             f"within {cell_tol:.0%}."
         )
-    if not structure.is_ordered:
-        raise ValueError("The structure has partial occupancies; give an ordered structure.")
     return assign_points_to_sites(
-        structure.cart_coords,
-        [species_label(site.specie) for site in structure],
+        cart_coords,
+        labels,
         site_frac_coords,
         site_species,
         lattice,
@@ -337,6 +346,7 @@ __all__ = [
     "PeriodicSiteLocator",
     "SITE_MATCH_TOL",
     "assign_atoms_to_sites",
+    "atoms_of_structure",
     "assign_points_to_sites",
     "dot_rows",
     "kmc_supercell_sites",

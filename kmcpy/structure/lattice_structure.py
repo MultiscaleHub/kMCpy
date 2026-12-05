@@ -12,7 +12,7 @@ from kmcpy.structure.species import (
     species_equivalent,
     species_label,
 )
-from kmcpy.structure.sites import ATOM_SITE_TOLERANCE, assign_atoms_to_sites, check_supercell_shape
+from kmcpy.structure.sites import ATOM_SITE_TOLERANCE, assign_atoms_to_sites, atoms_of_structure, check_supercell_shape
 
 logger = logging.getLogger(__name__) 
 
@@ -287,7 +287,7 @@ class LatticeStructure:
 
         if structure_site_mapping is None:
             site_of_atom = assign_atoms_to_sites(
-                structure,
+                *atoms_of_structure(structure),
                 supercell_template.frac_coords,
                 site_species,
                 supercell_template.lattice.matrix,

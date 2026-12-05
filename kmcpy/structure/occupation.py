@@ -11,6 +11,7 @@ import numpy as np
 from monty.serialization import dumpfn
 from pymatgen.core import Structure
 
+from kmcpy.structure.sites import atoms_of_structure
 from kmcpy.structure.species import is_vacancy_species, normalize_species, species_label
 
 if TYPE_CHECKING:
@@ -25,7 +26,7 @@ class Occupation:
     ``i``-th allowed species of that site, e.g. ``0`` = Na and ``1`` = vacancy for a site allowing
     ``["Na", "X"]``. Fixed sites are not included.
 
-    Create one with ``random`` or ``from_structure``, from values
+    Create one with ``random``, ``from_structure`` or ``from_atoms`` (ASE), from values
     (``Occupation(lattice, [0, 1, ...])``), or from an input-file entry or
     initial-state file (``from_dict``, ``from_file``); pass it as a
     simulation's ``occupation``. Values of the full structure (fixed sites
@@ -130,9 +131,29 @@ class Occupation:
         ``ValueError`` instead of guessing when an atom is not on a site that
         allows it (for example a structure shifted against the cell), two atoms
         share a site, or a fixed atom is missing.
+
+        For large cells ``from_atoms`` is faster: an ASE ``Atoms`` is a few
+        arrays, a pymatgen ``Structure`` one Python object per atom.
         """
+        return cls._from_positions(lattice_structure, *atoms_of_structure(structure), tol=tol)
+
+    @classmethod
+    def from_atoms(cls, lattice_structure: "LatticeStructure", atoms, tol: float | None = None) -> "Occupation":
+        """Read an ASE ``Atoms`` of the simulated cell, e.g. a relaxed one.
+
+        Same rules as ``from_structure`` (cell within 5%, every fixed atom,
+        vacancies left out, any atom order), read from ``atoms.cell``,
+        ``atoms.positions`` and the chemical symbols. ASE is not needed by
+        kMCpy itself; any object with these works.
+        """
+        cell = np.asarray(atoms.cell, dtype=float)
+        return cls._from_positions(lattice_structure, cell, atoms.positions, atoms.get_chemical_symbols(), tol=tol)
+
+    @classmethod
+    def _from_positions(cls, lattice_structure, cell, cart_coords, labels, tol) -> "Occupation":
+        """The occupation of atoms at ``cart_coords`` (Angstrom) with species ``labels`` in ``cell``."""
         order = lattice_structure.active_site_order
-        site_of_atom = order.sites_of_atoms(structure, tol=tol)
+        site_of_atom = order.sites_of_atoms(cell, cart_coords, labels, tol=tol)
         missing = sorted(set(order.fixed_original_indices) - set(site_of_atom.tolist()))
         if missing:
             raise ValueError(
@@ -143,9 +164,9 @@ class Occupation:
         active_of = np.full(order.original_site_count, -1, dtype=np.int64)
         active_of[order.active_to_original] = np.arange(order.active_site_count)
         values = np.full(order.active_site_count, -1, dtype=np.int64)
-        for atom, active in zip(structure, active_of[site_of_atom].tolist()):
+        for label, active in zip(labels, active_of[site_of_atom].tolist()):
             if active >= 0:
-                values[active] = unit_states[active // order.n_cells].index(species_label(atom.specie))
+                values[active] = unit_states[active // order.n_cells].index(label)
         for site in np.flatnonzero(values < 0).tolist():
             states = unit_states[site // order.n_cells]
             if "X" not in states:

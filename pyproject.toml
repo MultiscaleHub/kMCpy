@@ -57,6 +57,7 @@ dev = [
     "pytest>=9.0", 
     "pytest-cov>=7.0", 
     "pytest-xdist>=3.6",
+    "ase>=3.23",
 ]
 doc = [
     "zensical>=0.1.4",

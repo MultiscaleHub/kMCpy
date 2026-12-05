@@ -16,6 +16,7 @@ from pymatgen.core import Lattice, Structure
 from kmcpy.structure.sites import (
     ATOM_SITE_TOLERANCE,
     assign_atoms_to_sites,
+    atoms_of_structure,
     check_supercell_shape,
     nearest_image_vectors,
     kmc_supercell_frac_coords, kmc_supercell_sites,
@@ -414,17 +415,20 @@ class ActiveSiteOrder(MSONable):
             self._cache_structure("active", cached)
         return cached.copy()
 
-    def sites_of_atoms(self, structure: Structure, tol: float | None = None) -> np.ndarray:
-        """Index (in the full supercell) of the site each atom of ``structure`` is on.
+    def sites_of_atoms(self, cell, cart_coords, labels: Sequence[str], tol: float | None = None) -> np.ndarray:
+        """Index (in the full supercell) of the site each atom is on.
 
-        ``structure`` is a configuration of this supercell: same cell (within
+        The atoms (Cartesian ``cart_coords`` with species ``labels`` in
+        ``cell``) are a configuration of this supercell: same cell (within
         5%), atoms within ``tol`` Angstrom (default 1) of a site that allows
         their species. See ``kmcpy.structure.sites.assign_atoms_to_sites``.
         """
         lattice, frac_coords, unit_site = self.supercell_sites()
         allowed = self.allowed_species_by_primitive_site
         return assign_atoms_to_sites(
-            structure,
+            cell,
+            cart_coords,
+            labels,
             frac_coords,
             [allowed[index] for index in unit_site.tolist()],
             lattice.matrix,
@@ -449,7 +453,7 @@ class ActiveSiteOrder(MSONable):
         original_to_active = self.original_to_active
         kept = sorted(
             (original_to_active[int(site)], atom)
-            for atom, site in enumerate(self.sites_of_atoms(structure, tol=tol))
+            for atom, site in enumerate(self.sites_of_atoms(*atoms_of_structure(structure), tol=tol))
             if int(site) in original_to_active
         )
         if not kept:
