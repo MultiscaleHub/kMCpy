@@ -540,6 +540,12 @@ run instead of the last sample.
 
 ### Performance
 
+- Less memory for large systems: the tracker keeps only the cell volume and
+  the hop vectors, not the coordinates and species of every active site;
+  the ion index and the hop-state lookup use smaller arrays, and
+  `Occupation.random` no longer builds int64 arrays. NASICON 64x64x64 (11
+  million atoms) needs about 0.56 GB at setup instead of 0.75 GB, and its
+  engine setup is several times faster.
 - A new documentation page, Reference > Performance, gives the time per
   step, setup time, memory, event generation, LCE build time and
   result-file size as the system grows (NASICON up to 11 million atoms),

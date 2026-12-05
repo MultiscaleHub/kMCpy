@@ -86,7 +86,6 @@ class KMCEngine:
             mobile[: periodic.n_templates] if periodic is not None else mobile, check_unique=True
         )
 
-        self.active_sites = order.active_sites()
         self.hop_state_lookup = HopStateLookup.from_active_site_order(order, self.mobile_species)
         self.hop_state_lookup.annotate_event_lib(self.event_lib)
         self.rng: np.random.Generator | None = None
@@ -244,13 +243,14 @@ class KMCEngine:
         tracker = None
         try:
             tracker = Tracker(
-                structure=self.active_sites,
+                volume=self.active_site_order.supercell_volume,
+                hop_vectors=self.hop_vectors,
+                hop_state_lookup=self.hop_state_lookup,
                 initial_state=self.state,
                 mobile_species=self.mobile_species,
                 mobile_charge=self.mobile_charge,
                 dimension=settings.dimension,
                 temperature=settings.temperature,
-                hop_state_lookup=self.hop_state_lookup,
                 property_plan=self.property_plan,
                 default_property_interval=max(pass_length, 1),
                 keyframe_interval=settings.trajectory_keyframe_interval,
@@ -259,7 +259,6 @@ class KMCEngine:
                 write_interval=settings.write_interval,
                 kmc_passes=settings.kmc_passes,
                 n_blocks=settings.n_blocks,
-                hop_vectors=self.hop_vectors,
             )
             self._active_tracker = tracker
             for current_pass in range(settings.kmc_passes):

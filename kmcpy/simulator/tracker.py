@@ -16,7 +16,6 @@ import numba as nb
 import numpy as np
 import pandas as pd
 
-from kmcpy.structure.active_site_order import ActiveSites
 from kmcpy.simulator.property import (
     BUILTIN_PROPERTY_FIELDS,
     PropertyPlan,
@@ -36,8 +35,7 @@ from kmcpy.simulator.results import Results
 from kmcpy.simulator.trajectory import ArraySource, Trajectory
 from kmcpy.simulator.transport import BLOCK_FIELDS, TransportSystem
 from kmcpy.event import event_direction
-from kmcpy.event.direction import INVALID_STATE
-from kmcpy.structure.sites import nearest_image_vectors
+from kmcpy.event.direction import INVALID_STATE, HopStateLookup
 
 if TYPE_CHECKING:
     from kmcpy.simulator.state import SimulationState
@@ -108,13 +106,14 @@ class Tracker:
     def __init__(
         self,
         *,
-        structure: ActiveSites,
+        volume: float,
+        hop_vectors: np.ndarray,
+        hop_state_lookup: HopStateLookup,
         initial_state: "SimulationState",
         mobile_species: str,
         mobile_charge: float,
         dimension: int,
         temperature: float,
-        hop_state_lookup: Any = None,
         property_plan: Optional[PropertyPlan] = None,
         default_property_interval: Optional[int] = None,
         keyframe_interval: Optional[int] = None,
@@ -123,11 +122,9 @@ class Tracker:
         write_interval: float = 0.0,
         kmc_passes: int | None = None,
         n_blocks: int = 10,
-        hop_vectors: np.ndarray | None = None,
     ) -> None:
-        self.structure = structure
-        # The engine's hop vectors (event i: row i % len), so Python and
-        # compiled steps add the same displacements.
+        # The engine's hop vectors (Cartesian, Angstrom; event i: row i % len), so
+        # Python and compiled steps add the same displacements.
         self.hop_vectors = hop_vectors
         self.state = initial_state
         self.mobile_species = mobile_species
@@ -139,10 +136,7 @@ class Tracker:
         # Wall-clock seconds between writes at the end of a pass (0: every pass).
         self.write_interval = float(write_interval)
         self._last_write = time.monotonic()
-        self.volume = structure.volume
-        self.lattice = structure.lattice
-        self.frac_coords = np.asarray(structure.frac_coords)
-        self._hop_displacement_cache: dict = {}
+        self.volume = float(volume)
 
         self._initialize_mobile_ion_tracking(initial_state.occupations)
         self.transport_system = TransportSystem(
@@ -201,17 +195,10 @@ class Tracker:
 
     def _initialize_mobile_ion_tracking(self, initial_occ: list[int]) -> None:
         """Find the sites that hold a mobile ion and allocate per-ion arrays."""
-        if self.hop_state_lookup is None:
-            symbols = [getattr(element, "symbol", element) for element in self.structure.species]
-            self.n_mobile_ion_specie_site = sum(symbol == self.mobile_species for symbol in symbols)
-            initial_active_occ = np.array(initial_occ[0 : self.n_mobile_ion_specie_site])
-            mobile_state_mask = initial_active_occ == 0
-        else:
-            mobile_states = self.hop_state_lookup.mobile_state_by_site
-            self.n_mobile_ion_specie_site = int(np.sum(mobile_states != INVALID_STATE))
-            initial_active_occ = np.array(initial_occ[0 : len(mobile_states)])
-            mobile_state_mask = (mobile_states != INVALID_STATE) & (initial_active_occ == mobile_states)
-        locations = np.flatnonzero(mobile_state_mask)
+        mobile_states = self.hop_state_lookup.mobile_state_by_site
+        self.n_mobile_ion_specie_site = int(np.sum(mobile_states != INVALID_STATE))
+        initial_active_occ = np.asarray(initial_occ[0 : len(mobile_states)])
+        locations = np.flatnonzero((mobile_states != INVALID_STATE) & (initial_active_occ == mobile_states))
         self._ion_at_site = None
         self.n_mobile_ion_specie = len(locations)
         # One cache line per ion, so a hop reads and writes one line of ion data.
@@ -374,23 +361,16 @@ class Tracker:
 
     # ----- ion tracking ---------------------------------------------------
 
-    def update(self, event, dt, event_index: int | None = None) -> None:
-        """Move the mobile ion of ``event`` (called before the state changes).
-
-        With ``event_index`` and the engine's ``hop_vectors`` the hop is
-        read from them, as the compiled steps do.
-        """
+    def update(self, event, dt, event_index: int) -> None:
+        """Move the mobile ion of ``event`` (event ``event_index``; called before the state changes)."""
         _ = dt
         direction = event_direction(self.state.occupations, event)
         if direction == 0:
             logger.error("Proposed event does not match current endpoint occupations")
             return
         mobile_ion_index = self._record_mobile_ion_hop(event, direction)
-        if event_index is not None and self.hop_vectors is not None:
-            hop = self.hop_vectors[event_index % len(self.hop_vectors)]
-            hop = hop if direction == 1 else -hop
-        else:
-            hop = self.hop_displacement(event, direction)
+        hop = self.hop_vectors[event_index % len(self.hop_vectors)]
+        hop = hop if direction == 1 else -hop
         self.displacement[mobile_ion_index] += hop
         self.hop_counter[mobile_ion_index] += 1
         # Summed as in the compiled steps, so both give the same bits.
@@ -428,23 +408,9 @@ class Tracker:
         when it disagrees with ``mobile_ion_specie_locations``.
         """
         if self._ion_at_site is None:
-            self._ion_at_site = np.empty(len(self.state.occupations), dtype=np.int64)
+            self._ion_at_site = np.empty(len(self.state.occupations), dtype=np.int32)  # ion rows fit int32
             index_ions_by_site.py_func(self.mobile_ion_specie_locations, self._ion_at_site)
         return self._ion_at_site
-
-    def hop_displacement(self, event, direction: int) -> np.ndarray:
-        """Nearest-image Cartesian displacement of one hop, cached per hop and direction.
-
-        Treat the returned array as read-only.
-        """
-        from_site, to_site = event.mobile_site_indices
-        key = (from_site, to_site, direction)
-        displacement = self._hop_displacement_cache.get(key)
-        if displacement is None:
-            displacement_frac = direction * (self.frac_coords[to_site] - self.frac_coords[from_site])
-            displacement = nearest_image_vectors(displacement_frac, self.lattice.matrix)[0]
-            self._hop_displacement_cache[key] = displacement
-        return displacement
 
     # ----- passes and output ----------------------------------------------
 

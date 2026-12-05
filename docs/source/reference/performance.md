@@ -22,7 +22,7 @@ uv run python scripts/benchmark_scale.py --model constant --events hop --shapes 
 |---|---|
 | Time per KMC step | 0.4 to 1.5 µs (compiled models, see below) |
 | Setup (structure, events, engine) | about 0.1 µs per atom |
-| Peak memory | about 50 bytes per atom, plus about 250 MB for Python and the libraries |
+| Peak memory | about 30 bytes per atom, plus about 250 MB for Python and the libraries |
 | Result file | about 40 bytes per mobile ion, plus what you choose to record |
 
 A pass is one step per mobile-capable site (Na sites here), so the wall
@@ -43,11 +43,11 @@ included here.
 |---|---|---:|---:|---:|---:|---:|---:|
 | Fitted LCE (`model.json`), `site="Na1"` | 8x8x8 | 21,504 | 6,144 | 0.14 s | 0.03 s | 0.30 GB | 0.80 µs |
 | | 24x24x24 | 580,608 | 165,888 | 0.14 s | 0.05 s | 0.33 GB | 0.88 µs |
-| | 64x64x64 | 11,010,048 | 3,145,728 | 0.18 s | 0.57 s | 0.75 GB | 1.4 µs |
+| | 64x64x64 | 11,010,048 | 3,145,728 | 0.18 s | 0.57 s | 0.56 GB | 1.4 µs |
 | Constant barrier, `hop=("Na1", "Na2")` | 8x8x8 | 21,504 | 6,144 | 0.07 s | 0.01 s | 0.30 GB | 0.40 µs |
 | | 24x24x24 | 580,608 | 165,888 | 0.07 s | 0.03 s | 0.33 GB | 0.48 µs |
-| | 64x64x64 | 11,010,048 | 3,145,728 | 0.11 s | 0.56 s | 0.76 GB | 0.92 µs |
-| Constant barrier, `site="Na1"` | 64x64x64 | 11,010,048 | 3,145,728 | 0.18 s | 0.52 s | 0.75 GB | 0.88 µs |
+| | 64x64x64 | 11,010,048 | 3,145,728 | 0.11 s | 0.56 s | 0.62 GB | 0.92 µs |
+| Constant barrier, `site="Na1"` | 64x64x64 | 11,010,048 | 3,145,728 | 0.18 s | 0.52 s | 0.59 GB | 0.88 µs |
 
 A step gets a little slower in larger systems: the event picked at each
 step can be anywhere in the system, so its data is rarely in the

@@ -87,7 +87,8 @@ class Occupation:
                 raise ValueError(f"Fraction for {species!r} must be between 0 and 1")
             tokens[species_label(normalize_species(species))] = (species, float(fraction))
         # Active site ``position * n_cells + cell`` is row ``position``, column ``cell``.
-        values = np.full((len(unit_states), n_cells), -1, dtype=np.int64)
+        dtype = occupation_dtype(max((len(states) for states in unit_states), default=1))
+        values = np.full((len(unit_states), n_cells), -1, dtype=dtype)
         shortfall = {}
         for token, (species, fraction) in tokens.items():
             positions = [position for position, states in enumerate(unit_states) if token in states]
@@ -344,12 +345,14 @@ def occupation_dtype(n_states: int) -> type:
 
 
 def _integer_array(values) -> np.ndarray:
-    """``values`` as a 1-D ``int64`` array; floats must be whole numbers."""
+    """``values`` as a 1-D integer array (integer arrays as they are); floats must be whole numbers."""
     array = np.asarray(values)
     if array.ndim != 1:
         raise ValueError(f"Occupation values must be a flat sequence, got shape {array.shape}")
-    if array.dtype.kind in "iub":
-        return array.astype(np.int64, copy=False)
+    if array.dtype.kind in "iu":
+        return array
+    if array.dtype.kind == "b":
+        return array.astype(np.int8)
     try:
         converted = array.astype(np.int64)
     except (TypeError, ValueError) as error:

@@ -396,7 +396,7 @@ class CompiledSteps:
                 # contiguous), so one compiled version serves both.
                 ions = ion_records(2)
                 arrays = (
-                    empty_int, empty_float, empty_float, empty_int,
+                    empty_int, empty_float, empty_float, np.zeros(0, dtype=np.int32),
                     ions["site"], ions["displacement"], ions["hop_counter"], ions["squared_hop_sum"],
                     np.zeros((0, 2, 3)),
                 )

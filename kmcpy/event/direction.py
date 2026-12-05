@@ -46,8 +46,13 @@ class HopStateLookup:
                     unit_mobile[unit] = state_index
                 if is_vacancy_species(specie_label):
                     unit_vacancy[unit] = state_index
-        units = np.asarray(active_site_order.active_to_primitive, dtype=np.int64)
-        return cls(mobile_state_by_site=unit_mobile[units], vacancy_state_by_site=unit_vacancy[units])
+        # Active site i is a copy of active unit-cell site i // n_cells.
+        units = list(active_site_order.primitive_active_indices)
+        n_cells = active_site_order.n_cells
+        return cls(
+            mobile_state_by_site=np.repeat(unit_mobile[units], n_cells),
+            vacancy_state_by_site=np.repeat(unit_vacancy[units], n_cells),
+        )
 
     def hop_codes(self, mobile_site_indices: np.ndarray) -> np.ndarray:
         """State codes of hops between the given end sites, ``(n, 4)``.

@@ -1,4 +1,4 @@
-"""The tracker on hand-made structures: ion bookkeeping and property sampling."""
+"""The tracker on a hand-made three-site cell: ion bookkeeping and property sampling."""
 
 import types
 
@@ -11,35 +11,30 @@ from tests.helpers import make_state
 from kmcpy.simulator.tracker import CallbackExecutionError, Tracker
 
 
-class _DummyLattice:
-    def __init__(self):
-        self.matrix = np.eye(3)
-
-    def get_cartesian_coords(self, frac_coords):
-        return np.array(frac_coords, dtype=float)
-
-
-class _DummyStructure:
-    def __init__(self, species_symbols):
-        self.species = [types.SimpleNamespace(symbol=s) for s in species_symbols]
-        self.frac_coords = np.array(
-            [[0.0, 0.0, 0.0], [0.5, 0.0, 0.0], [0.75, 0.0, 0.0]],
-            dtype=float,
-        )
-        self.lattice = _DummyLattice()
-        self.volume = 1.0
+def _lookup(mobile_states, vacancy_states):
+    return HopStateLookup(
+        mobile_state_by_site=np.array(mobile_states, dtype=np.int64),
+        vacancy_state_by_site=np.array(vacancy_states, dtype=np.int64),
+    )
 
 
-def _make_tracker(symbols=("Na", "Na", "O"), occupations=(0, 1, 1), mobile_species="Na", plan=None, lookup=None):
+# Sites 0 and 1 hold Na (state 0) or a vacancy (state 1); site 2 is not a Na site.
+NA_SITES = _lookup([0, 0, -1], [1, 1, -1])
+# The one event hops 0.5 Angstrom along x.
+HOP = np.array([[0.5, 0.0, 0.0]])
+
+
+def _make_tracker(occupations=(0, 1, 1), mobile_species="Na", plan=None, lookup=NA_SITES):
     state = make_state(list(occupations), time=0.0, step=0)
     tracker = Tracker(
-        structure=_DummyStructure(list(symbols)),
+        volume=1.0,
+        hop_vectors=HOP,
+        hop_state_lookup=lookup,
         initial_state=state,
         mobile_species=mobile_species,
         mobile_charge=1.0,
         dimension=3,
         temperature=300.0,
-        hop_state_lookup=lookup,
         property_plan=plan,
         default_property_interval=100,
     )
@@ -58,31 +53,20 @@ def test_tracker_update_does_not_advance_state_time():
     tracker, state = _make_tracker()
     event = types.SimpleNamespace(mobile_site_indices=(0, 1), probability=1.0)
 
-    tracker.update(event=event, dt=0.25)
+    tracker.update(event, 0.25, 0)
 
     assert state.time == 0.0
     assert int(np.sum(tracker.hop_counter)) == 1
 
 
 @pytest.mark.unit
-def test_mobile_species_without_lookup_matches_symbols_exactly():
-    # "N" is a substring of "Na"; only the "N" site holds the mobile species.
-    tracker, _ = _make_tracker(symbols=("N", "Na", "O"), occupations=(0, 0, 1), mobile_species="N")
-    assert tracker.n_mobile_ion_specie_site == 1
-    assert tracker.mobile_ion_specie_locations.tolist() == [0]
-
-
-@pytest.mark.unit
 def test_tracker_uses_precomputed_nonzero_mobile_state():
-    lookup = HopStateLookup(
-        mobile_state_by_site=np.array([2, 2, -1], dtype=np.int64),
-        vacancy_state_by_site=np.array([1, 1, -1], dtype=np.int64),
-    )
+    lookup = _lookup([2, 2, -1], [1, 1, -1])
     event = types.SimpleNamespace(mobile_site_indices=(0, 1), probability=1.0)
     event.hop_state_codes = tuple(lookup.hop_codes([event.mobile_site_indices])[0].tolist())
     tracker, _ = _make_tracker(occupations=(2, 1, 0), lookup=lookup)
 
-    tracker.update(event=event, dt=0.25)
+    tracker.update(event, 0.25, 0)
 
     assert tracker.mobile_ion_specie_locations.tolist() == [1]
     assert int(np.sum(tracker.hop_counter)) == 1
@@ -181,14 +165,14 @@ def test_tracker_follows_ion_locations_changed_outside():
     tracker, state = _make_tracker()
     event = types.SimpleNamespace(mobile_site_indices=(0, 1))
 
-    tracker.update(event=event, dt=0.0)  # ion 0 hops from site 0 to site 1
+    tracker.update(event, 0.0, 0)  # ion 0 hops from site 0 to site 1
     state.apply_event(event, dt=0.0)
     np.testing.assert_allclose(tracker.displacement[0], [0.5, 0.0, 0.0])
 
     # Move the ion back by hand; the next hop starts from site 0 again.
     tracker.mobile_ion_specie_locations[0] = 0
     state.occupations = [0, 1, 1]
-    tracker.update(event=event, dt=0.0)
+    tracker.update(event, 0.0, 0)
     assert tracker.mobile_ion_specie_locations.tolist() == [1]
     assert tracker.hop_counter.tolist() == [2]
     np.testing.assert_allclose(tracker.displacement[0], [1.0, 0.0, 0.0])

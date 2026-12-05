@@ -393,11 +393,10 @@ class ActiveSiteOrder(MSONable):
             structure.remove_site_property(name)
         return structure
 
-    def active_sites(self) -> "ActiveSites":
-        """The active sites as arrays (cell, fractional coordinates, species labels), without a ``Structure``."""
-        lattice = Lattice(np.dot(np.diag(self.supercell_shape), self._unit_cell().lattice.matrix))
-        labels = np.asarray(self.species_by_primitive_site, dtype=object)
-        return ActiveSites(lattice, self._active_frac_coords(), labels[np.asarray(self.active_to_original, dtype=np.int64) // self.n_cells])
+    @property
+    def supercell_volume(self) -> float:
+        """Volume of the supercell in Angstrom^3."""
+        return float(Lattice(np.dot(np.diag(self.supercell_shape), self._unit_cell().lattice.matrix)).volume)
 
     def active_structure(self) -> Structure:
         """Return active sites only, ordered by compact active index (a new copy)."""
@@ -461,23 +460,6 @@ class ActiveSiteOrder(MSONable):
         active_structure = type(structure).from_sites([structure[atom] for _, atom in kept])
         active_structure.add_site_property(ACTIVE_SITE_PROPERTY, [active for active, _ in kept])
         return active_structure
-
-
-@dataclass(frozen=True)
-class ActiveSites:
-    """Active sites of a supercell as arrays: what the tracker needs instead of a ``Structure``.
-
-    ``frac_coords`` are fractional coordinates in ``lattice`` (active-site
-    order) and ``species`` the template species label of each site.
-    """
-
-    lattice: Lattice
-    frac_coords: np.ndarray
-    species: np.ndarray
-
-    @property
-    def volume(self) -> float:
-        return float(self.lattice.volume)
 
 
 def make_supercell_with_properties(
