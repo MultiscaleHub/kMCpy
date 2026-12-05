@@ -540,6 +540,8 @@ run instead of the last sample.
 
 ### Performance
 
+- `import kmcpy` no longer loads scikit-learn; it is imported when an LCE
+  is fitted (17 MB less per process, import about 0.15 s faster).
 - The event log, the event sites of the result file and the tracker's ion
   index switch to `int64` beyond 2**31 events, sites or ions, like the
   event library already did, instead of overflowing `int32`.

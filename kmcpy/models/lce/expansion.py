@@ -9,7 +9,6 @@ from kmcpy.io.neb import match_neb_entry
 from kmcpy.models.base import PropertyModel
 from kmcpy.event.direction import DEFAULT_HOP_STATE_CODES, event_direction
 from kmcpy.models.lce.cluster_space import LocalClusterSpace
-from kmcpy.models.lce.fitting.lasso import fit_lce_coefficients, select_alpha
 from kmcpy.models.lce.fitting.report import PartFit
 from kmcpy.models.lce.kernels import LCEKernelInputs, binary_cluster_masks
 
@@ -152,6 +151,8 @@ class LocalClusterExpansion(PropertyModel):
         symmetry = "symmetric" if self.target == "kra" else "antisymmetric"
         alpha_from_cv = alpha is None
         if alpha_from_cv:
+            from kmcpy.models.lce.fitting.lasso import select_alpha  # scikit-learn: loaded for fits only
+
             tie = space.tie_matrix(symmetry) if space.hop_swaps else None
             alpha = select_alpha(
                 correlation_matrix if tie is None else correlation_matrix @ tie,
@@ -203,6 +204,8 @@ class LocalClusterExpansion(PropertyModel):
         Returns:
             ``(parameters, predicted, targets)``.
         """
+        from kmcpy.models.lce.fitting.lasso import fit_lce_coefficients  # scikit-learn: loaded for fits only
+
         tie = None
         if symmetry is not None and self.cluster_space is not None and self.cluster_space.hop_swaps:
             tie = self.cluster_space.tie_matrix(symmetry)
