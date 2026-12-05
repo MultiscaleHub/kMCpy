@@ -158,7 +158,7 @@ def occupation_spec(occupation: Any) -> Any:
     if isinstance(occupation, (str, Path)):
         return {"file": str(occupation)}
     if isinstance(occupation, Occupation):
-        return {"values": occupation.values.tolist()}
+        return {key: value for key, value in occupation.as_dict().items() if not key.startswith("@")}
     if isinstance(occupation, Structure):
         return {"structure": occupation.as_dict()}
     if isinstance(occupation, Mapping):

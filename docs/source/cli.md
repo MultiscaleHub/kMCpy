@@ -57,11 +57,16 @@ Single files:
 ```shell
 kmcpy sample config --output input.yaml
 kmcpy sample model --output model.json --barrier 300
-kmcpy sample state --output initial_state.json --occupations 0,1,0
+kmcpy sample state --output initial_state.json --occupations 1,0,0,0,0,0,0,0  # ... 64 values
 ```
 
 Occupation values are state indices of the active sites: for a site mapping
-`{"Li": ["Li", "X"]}`, `0` is Li and `1` a vacancy.
+`{"Li": ["Li", "X"]}`, `0` is Li and `1` a vacancy. `kmcpy sample state`
+checks them against the sample lattice (64 Li sites) and writes the file with
+`Occupation.to`, which records the lattice's active-site fingerprint; reading
+the file on another lattice then raises. A hand-written
+`{"occupation": [...]}` file has no fingerprint, so only its length is
+checked and it loads with a warning.
 
 ## Run A Simulation
 

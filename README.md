@@ -191,8 +191,8 @@ constant-barrier `model.json` and `initial_state.json`) that runs as it is:
 
 2. Edit the required file paths and simulation settings in `input.yaml`
    or `kmcpy_sample/input.yaml`. The sample input expects your `structure.cif`
-   and `events.json` next to it, and its `initial_state.json` is a two-site
-   placeholder. For your own structure, generate the events and the occupation,
+   and `events.json` next to it, and its `initial_state.json` fits only the
+   sample lattice (it records that lattice's active-site fingerprint). For your own structure, generate the events and the occupation,
    e.g. `events: {type: hop, cutoff: 4.0}` and
    `occupation: {type: random, fractions: {Li: 0.5}, seed: 1}`.
 

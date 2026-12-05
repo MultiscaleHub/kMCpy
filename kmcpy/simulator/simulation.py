@@ -320,7 +320,10 @@ class Simulation:
             event_library_record(self.events) if isinstance(self.events, EventLibrary) else events_spec(self.events)
         )
         data = self._sections(events)
-        data["occupation"] = {"occupations": [int(value) for value in initial_occupation]}
+        data["occupation"] = {
+            "values": [int(value) for value in initial_occupation],
+            "active_site_fingerprint": self.lattice_structure.active_site_order.fingerprint,
+        }
         return data
 
     def _sections(self, events: Any) -> dict[str, Any]:

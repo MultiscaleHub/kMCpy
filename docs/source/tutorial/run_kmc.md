@@ -91,7 +91,7 @@ Each slot accepts files or objects:
 |---|---|
 | `events` | an event-file path, an `EventLibrary`, or a generator such as `kmcpy.HopEvents(cutoff=4.0)`; leave it out for a model from `LCEBarrierModel.build`, which brings its own hop |
 | `model` | a model-file path of any registered type, or a model object such as `RuleBarrierModel` or `LCEBarrierModel` |
-| `occupation` | an `Occupation`, an ordered pymatgen `Structure`, a list of active-site occupations, or an initial-state file path |
+| `occupation` | an `Occupation`, an ordered pymatgen `Structure`, a list of active-site occupations, or an initial-state file path (`Occupation.to` writes one with the lattice's active-site fingerprint; a hand-written list of indices loads with a warning, since only its length can be checked) |
 
 `kmcpy.HopEvents` picks the hops in one of three ways:
 

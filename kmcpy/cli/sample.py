@@ -15,8 +15,10 @@ from typing import Sequence
 
 from monty.serialization import dumpfn
 
+from kmcpy.io.cif import load_labeled_structure_from_string
 from kmcpy.models import RuleBarrierModel
 from kmcpy.simulator.input_file import INPUT_FORMAT_VERSION
+from kmcpy.structure import LatticeStructure, Occupation
 
 
 DEFAULT_SAMPLE_CONFIG_FILENAME = "input.yaml"
@@ -48,6 +50,7 @@ loop_
   Li1  Li  0.0  0.0  0.0  1.0
   Cl1  Cl  0.5  0.5  0.5  1.0
 """
+SAMPLE_SITE_MAPPING = {"Li": ["Li", "X"]}
 SAMPLE_SUPERCELL_SHAPE = [4, 4, 4]
 # One state index per Li site of the 4x4x4 supercell: 0 is Li, 1 a vacancy.
 SAMPLE_OCCUPATIONS = tuple(1 if index % 8 == 0 else 0 for index in range(64))
@@ -80,7 +83,7 @@ def sample_simulation_input(
         "format_version": INPUT_FORMAT_VERSION,
         "lattice_structure": {
             "structure": structure_file,
-            "site_mapping": {"Li": ["Li", "X"]},
+            "site_mapping": SAMPLE_SITE_MAPPING,
             "supercell_shape": list(SAMPLE_SUPERCELL_SHAPE),
             "primitive": False,
         },
@@ -146,10 +149,17 @@ def write_sample_state(
     occupations: Sequence[int] = SAMPLE_OCCUPATIONS,
     force: bool = False,
 ) -> Path:
-    """Write an initial-state JSON file: ``{"occupation": [...]}``, one species index per active site."""
+    """Write the initial-state file of the sample lattice: one species index per Li site, and its fingerprint."""
+    occupation = Occupation(sample_lattice(), occupations)
     output_path = _prepare_output_path(output, force=force)
-    dumpfn({"occupation": [int(value) for value in occupations]}, str(output_path), indent=2)
+    occupation.to(output_path)
     return output_path
+
+
+def sample_lattice() -> LatticeStructure:
+    """The simulated cell of the sample: ``SAMPLE_STRUCTURE_CIF`` repeated 4x4x4, Li sites may be vacant."""
+    structure = load_labeled_structure_from_string(SAMPLE_STRUCTURE_CIF)
+    return LatticeStructure(structure, SAMPLE_SITE_MAPPING, supercell_shape=SAMPLE_SUPERCELL_SHAPE)
 
 
 def write_sample_set(

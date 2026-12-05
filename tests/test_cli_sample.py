@@ -1,9 +1,11 @@
+import warnings
 from pathlib import Path
 
 import pytest
 
 from kmcpy.cli.main import main as kmcpy_main
 from kmcpy.cli.sample import (
+    sample_lattice,
     write_sample_config,
     write_sample_model,
     write_sample_set,
@@ -12,6 +14,7 @@ from kmcpy.cli.sample import (
 from kmcpy.io.files import load_raw_data
 from kmcpy.models import RateModel, RuleBarrierModel
 from kmcpy.simulator.input_file import validate_simulation_input
+from kmcpy.structure import Occupation
 
 
 @pytest.mark.unit
@@ -49,13 +52,19 @@ def test_write_sample_model_creates_loadable_local_barrier_model(tmp_path: Path)
 def test_write_sample_state_creates_loadable_state(tmp_path: Path):
     state_file = tmp_path / "initial_state.json"
 
-    write_sample_state(state_file, occupations=[0, 1, 0])
-    assert load_raw_data(state_file) == {"occupation": [0, 1, 0]}
+    values = [1] * 8 + [0] * 56
+    write_sample_state(state_file, occupations=values)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # the file has the lattice's fingerprint
+        assert Occupation.from_file(state_file, sample_lattice()).values.tolist() == values
+    with pytest.raises(ValueError, match="Expected 64 occupation values"):
+        write_sample_state(tmp_path / "short.json", occupations=[0, 1, 0])
 
 
 @pytest.mark.unit
 def test_write_sample_set_creates_linked_artifacts(tmp_path: Path):
-    paths = write_sample_set(tmp_path / "sample", barrier=250.0, occupations=[0, 1])
+    values = [0, 1] * 32
+    paths = write_sample_set(tmp_path / "sample", barrier=250.0, occupations=values)
 
     assert set(paths) == {"config", "structure", "model", "state"}
     assert all(path.exists() for path in paths.values())
@@ -68,7 +77,7 @@ def test_write_sample_set_creates_linked_artifacts(tmp_path: Path):
 
     assert isinstance(model, RuleBarrierModel)
     assert model.default_properties == {"barrier": 250.0}
-    assert state == {"occupation": [0, 1]}
+    assert state["values"] == values and state["active_site_fingerprint"] == sample_lattice().active_site_order.fingerprint
 
 
 @pytest.mark.unit
@@ -85,13 +94,13 @@ def test_sample_commands_from_top_level_cli(tmp_path: Path):
             "--output",
             str(state_file),
             "--occupations",
-            "0,1,0",
+            ",".join(["0"] * 63 + ["1"]),
         ]
     ) == 0
     assert kmcpy_main(["sample", "all", "--output-dir", str(sample_dir)]) == 0
 
     assert model_file.exists()
-    assert load_raw_data(state_file) == {"occupation": [0, 1, 0]}
+    assert load_raw_data(state_file)["values"] == [0] * 63 + [1]
     assert (sample_dir / "input.yaml").exists()
     assert (sample_dir / "model.json").exists()
     assert (sample_dir / "initial_state.json").exists()

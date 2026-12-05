@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import warnings
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import numpy as np
+from monty.serialization import dumpfn
 from pymatgen.core import Structure
 
 from kmcpy.structure.species import is_vacancy_species, normalize_species, species_label
@@ -245,22 +247,39 @@ class Occupation:
             "structure, or occupation"
         )
 
+    def to(self, filename: str | Path) -> None:
+        """Write an initial-state file: the values and the lattice's active-site fingerprint (``as_dict``)."""
+        dumpfn(self.as_dict(), str(filename), indent=2)
+
     @classmethod
     def from_file(cls, filename: str | Path, lattice_structure: "LatticeStructure") -> "Occupation":
         """Read an initial-state file (JSON/YAML; any form ``from_dict`` accepts).
 
-        kMCpy initial-state files hold ``{"occupation": [...]}`` with one
-        species index per site of the supercell or per active site; a
-        ``SimulationState`` file works too.
+        Files written by ``to`` (or ``SimulationState.to``) carry the
+        active-site fingerprint, which must match ``lattice_structure``. A
+        hand-written list of species indices (``{"occupation": [...]}``, one
+        per active site or per site of the supercell) has none: only its
+        length can be checked, so it loads with a warning.
         """
         from kmcpy.io.files import load_raw_data
 
         data = load_raw_data(filename)
-        if not isinstance(data, Mapping):
-            if isinstance(data, Sequence):
-                return cls(lattice_structure, data)
-            raise ValueError(f"{filename} does not hold an occupation")
-        return cls.from_dict(data, lattice_structure)
+        # Only species indices depend on the site order (random fractions and structures do not).
+        indices = data
+        if isinstance(data, Mapping):
+            indices = next((data[key] for key in ("values", "occupations", "occupation") if key in data), None)
+        if isinstance(indices, Sequence) and not (isinstance(data, Mapping) and data.get("active_site_fingerprint")):
+            warnings.warn(
+                f"{filename} has no active_site_fingerprint, so only its length was checked "
+                "against the lattice; Occupation.to writes files with one.",
+                UserWarning,
+                stacklevel=2,
+            )
+        if isinstance(data, Mapping):
+            return cls.from_dict(data, lattice_structure)
+        if isinstance(data, Sequence) and not isinstance(data, str):
+            return cls(lattice_structure, data)
+        raise ValueError(f"{filename} does not hold an occupation")
 
     def __len__(self) -> int:
         return len(self.values)

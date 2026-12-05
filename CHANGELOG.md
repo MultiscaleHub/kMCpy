@@ -82,6 +82,13 @@ run instead of the last sample.
   the flags that described a run on the command line are removed.
   `kmcpy init` writes only the sectioned template; `--format configuration`
   is removed.
+- `Occupation.to` writes an initial-state file with the values and the
+  lattice's active-site fingerprint; `Occupation.from_file` checks it. A file
+  of species indices without a fingerprint (hand-written
+  `{"occupation": [...]}`) still loads, with a warning that only its length
+  was checked. `kmcpy sample state` checks the values against the sample
+  lattice and writes the fingerprint; result files record the initial
+  occupation with it too.
 - Model files are the model's `as_dict()` payload with a header:
   `filetype: kmcpy.model_file`, `format_version: 1` and `model_type`
   (`lce_barrier`, `lce`, `rule_barrier`, `external_delta_e`); `Model.load`

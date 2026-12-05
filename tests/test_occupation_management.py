@@ -51,7 +51,11 @@ def test_from_dict_reads_every_input_entry(lattice):
 @pytest.mark.unit
 def test_from_file_reads_initial_state_files(tmp_path, lattice):
     dumpfn({"occupation": [0, 1, 1, 0]}, tmp_path / "initial_state.json")
-    assert Occupation.from_file(tmp_path / "initial_state.json", lattice).values.tolist() == [0, 1]
+    with pytest.warns(UserWarning, match="no active_site_fingerprint"):
+        occupation = Occupation.from_file(tmp_path / "initial_state.json", lattice)
+    assert occupation.values.tolist() == [0, 1]
+    occupation.to(tmp_path / "written.json")
+    assert Occupation.from_file(tmp_path / "written.json", lattice) == occupation  # with its fingerprint
 
     dumpfn({"type": "random", "fractions": {"Na": 1.0, "P": 1.0}, "seed": 1}, tmp_path / "random.yaml")
     assert Occupation.from_file(tmp_path / "random.yaml", lattice).species == ["Na", "P"]

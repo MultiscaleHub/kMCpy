@@ -179,7 +179,8 @@ def test_recorded_simulation_runs_again_the_same_way(supercell, tmp_path):
 
     recorded = kmcpy.Results.from_file(tmp_path / "run.h5").simulation
     # The occupation the run started from, before equilibration.
-    assert recorded["occupation"]["occupations"] == list(Occupation.random(supercell, {"Na": 0.75}, seed=1))
+    start = Occupation.random(supercell, {"Na": 0.75}, seed=1).as_dict()
+    assert recorded["occupation"] == {key: start[key] for key in ("values", "active_site_fingerprint")}
     again = kmcpy.Simulation.from_dict(recorded).run()
     assert again.series.equals(results.series)
     assert again.final_occupation == results.final_occupation
