@@ -47,9 +47,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/caneparesearch/kmcpy"
-Repository = "https://github.com/caneparesearch/kmcpy" 
-Issues = "https://github.com/caneparesearch/kmcpy/issues" 
+Homepage = "https://github.com/MultiscaleHub/kMCpy"
+Repository = "https://github.com/MultiscaleHub/kMCpy" 
+Issues = "https://github.com/MultiscaleHub/kMCpy/issues" 
 Documentation = "https://kmcpy.readthedocs.io/" 
 
 # Optional dependencies (extras)

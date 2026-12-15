@@ -1,14 +1,14 @@
 
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/caneparesearch/kMCpy/master/docs/source/_static/kmcpy_logo_dark.svg">
-    <img alt="Logo" src="https://raw.githubusercontent.com/caneparesearch/kMCpy/master/docs/source/_static/kmcpy_logo.svg" height="120">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/MultiscaleHub/kMCpy/master/docs/source/_static/kmcpy_logo_dark.svg">
+    <img alt="Logo" src="https://raw.githubusercontent.com/MultiscaleHub/kMCpy/master/docs/source/_static/kmcpy_logo.svg" height="120">
   </picture>
 </h1>
 
-[![GitHub release](https://img.shields.io/github/release/caneparesearch/kmcpy.svg)](https://GitHub.com/caneparesearch/kmcpy/releases/)
+[![GitHub release](https://img.shields.io/github/release/MultiscaleHub/kMCpy.svg)](https://GitHub.com/MultiscaleHub/kMCpy/releases/)
 [![Documentation Status](https://readthedocs.org/projects/kmcpy/badge/?version=latest)](https://kmcpy.readthedocs.io/en/latest/?badge=latest)
-[![CI Status](https://github.com/caneparesearch/kmcpy/actions/workflows/test-ubuntu.yml/badge.svg)](https://github.com/caneparesearch/kmcpy/actions/workflows/test-ubuntu.yml)
+[![CI Status](https://github.com/MultiscaleHub/kMCpy/actions/workflows/test-ubuntu.yml/badge.svg)](https://github.com/MultiscaleHub/kMCpy/actions/workflows/test-ubuntu.yml)
 [![PyPI Version](https://img.shields.io/pypi/v/kmcpy?logo=pypi&logoColor=white&color=blue&label=PyPI)](https://pypi.org/project/kmcpy)
 [![Requires Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg?logo=python&logoColor=white)](https://python.org/downloads)
 [![Paper](https://img.shields.io/badge/Comp.Mater.Sci.-2023.112394-blue?logo=elsevier&logoColor=white)](https://doi.org/10.1016/j.commatsci.2023.112394)
@@ -28,7 +28,7 @@ Advantages of using kMCpy:
 >
 > APIs and serialized file formats may change before a stable release. Check the release notes and current documentation when updating existing workflows.
 
-Release notes are maintained in the [changelog](https://github.com/caneparesearch/kmcpy/blob/master/CHANGELOG.md).
+Release notes are maintained in the [changelog](https://github.com/MultiscaleHub/kMCpy/blob/master/CHANGELOG.md).
 
 ## Installation
 
