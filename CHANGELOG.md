@@ -421,9 +421,8 @@ run instead of the last sample.
   the compiled kernel stores rates per arrangement of end sites in the
   environment), so a hop and its reverse see the same environment. Hops
   forwards and hop-centered models (`hop=`, whose environments exclude both
-  ends) are unchanged; fitted coefficients stay valid. With the 2022
-  NASICON model at 573 K (x = 2.1 and 2.4) the tracer diffusivity changes
-  by a factor of 3 to 5. The NASICON regression reference was regenerated.
+  ends) are unchanged; fitted coefficients stay valid. The NASICON
+  regression reference was regenerated.
 - Cluster expansions with the occupation (0/1) basis gave wrong kMC rates:
   NEB fitting read occupied sites as 1 and vacant ones as 0, but the
   simulation passed species-state indices (0 for the first species, so
