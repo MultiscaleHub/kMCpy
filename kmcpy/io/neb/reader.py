@@ -7,6 +7,8 @@ sites, with the direction of the hop relative to the space's.
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from pymatgen.core import Structure
 
@@ -166,11 +168,25 @@ def _match_hop_entry(space, initial, final, moving, name) -> tuple[np.ndarray, i
         for rotation in rotations:
             if np.linalg.norm(rotation @ hop_vector - direction * path) > NEB_HOP_TOLERANCE:
                 continue
-            for structure in (initial, final):
-                try:
-                    return _read_local_states(space, structure, midpoint, rotation, IDEAL_SITE_TOLERANCE), direction
-                except ValueError as error:
-                    problems.append(str(error))
+            try:
+                before, after = (
+                    _read_local_states(space, structure, midpoint, rotation, IDEAL_SITE_TOLERANCE)
+                    for structure in (initial, final)
+                )
+            except ValueError as error:
+                problems.append(str(error))
+                continue
+            changed = np.flatnonzero(before != after)
+            if len(changed):
+                warnings.warn(
+                    f"NEB entry {name!r}: {len(changed)} sites around the hop differ between its end "
+                    "points (another atom moved to a new site, or the cell is so small that a periodic "
+                    "image of the hop is in the environment), so its Delta E is not that of one hop. "
+                    "The initial end point is used.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+            return before, direction
     if not problems:
         raise ValueError(
             f"NEB entry {name!r}: its hop ({np.linalg.norm(path):.2f} Angstrom) is not "

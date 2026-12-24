@@ -15,15 +15,15 @@ model.to("model.json")
 ```
 
 ```text
-kra (e_kra): 40 entries, 7/19 non-zero ECIs, alpha = 0.398 (cross-validation)
+kra (e_kra): 40 entries, 7/32 non-zero ECIs, alpha = 0.398 (cross-validation)
   RMSE = 6.1 meV, LOOCV = 9.4 meV
   largest errors: neb/017 +21.0, neb/004 -14.2, ...
-site (delta_e): 40 entries, 9/19 non-zero ECIs, alpha = 0.0398 (cross-validation)
+delta_e (delta_e): 40 entries, 4/5 non-zero ECIs, alpha = 0.0398 (cross-validation)
   RMSE = 8.3 meV, LOOCV = 12.0 meV
   largest errors: ...
 ```
 
-The KRA part is fitted to `entry.e_kra` and the site part to `entry.delta_e`,
+The KRA part is fitted to `entry.e_kra` and the ΔE part to `entry.delta_e`,
 all entries with weight 1, and the Lasso `alpha` of each part is chosen by
 leave-one-out cross-validation. `model.json` is the only file to keep: it
 holds the fitted model, the entries, and the report, so it can be refitted
@@ -38,8 +38,8 @@ again.
 ```python
 report = model.fit(
     entries,
-    alpha={"kra": 1e-2, "site": 1e-1},                  # or one number for both parts
-    weights={"kra": {"neb/012": 0.2}, "site": None},    # entries not listed keep weight 1
+    alpha={"kra": 1e-2, "delta_e": 1e-1},                  # or one number for both parts
+    weights={"kra": {"neb/012": 0.2}, "delta_e": None},    # entries not listed keep weight 1
     exclude=["neb/007"],                                # leave entries out of this fit
 )
 report.table()      # per entry: NEB value, fitted value, error, weight (pandas DataFrame)
@@ -47,9 +47,9 @@ report.plot()       # parity plots of fitted vs NEB values
 ```
 
 - `alpha`: `None` (cross-validation), a number for both parts, or
-  `{"kra": ..., "site": ...}`. Larger values give fewer non-zero ECIs.
+  `{"kra": ..., "delta_e": ...}`. Larger values give fewer non-zero ECIs.
 - `weights`: `{entry name: weight}`, a function `entry -> weight`, or
-  `{"kra": ..., "site": ...}` with one of those per part. Use them to trust
+  `{"kra": ..., "delta_e": ...}` with one of those per part. Use them to trust
   some calculations less or to emphasize low barriers, which dominate
   diffusion.
 - `exclude`: entry names to leave out, e.g. a poorly converged NEB.
@@ -62,7 +62,7 @@ call, the cluster space stays the same.
 ```python
 from kmcpy.structure import Occupation
 
-supercell = lattice.make_supercell((2, 1, 1), in_place=False)
+supercell = lattice.make_supercell((3, 3, 3), in_place=False)
 simulation = kmcpy.Simulation(
     supercell,
     model="model.json",

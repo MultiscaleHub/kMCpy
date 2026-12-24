@@ -87,34 +87,36 @@ lattice = kmcpy.LatticeStructure.from_cif(
 
 model = kmcpy.LCEBarrierModel.build(
     lattice,
-    site="Na1",                         # hops start from Na1; environment centered on it
-    cutoff=4.0,                         # local-environment radius, Angstrom
-    cluster_cutoffs={2: 6.0, 3: 6.0},   # pairs and triplets up to 6 Angstrom
+    hop=("Na1", "Na2"),         # Na1-Na2 hops; an environment around each hop
+    cutoff=4.0,                 # the sites within 4 Angstrom of either end
+    cluster_cutoffs={2: 4.0},   # pairs up to 4 Angstrom
 )
 print(model)
 # LCEBarrierModel (0 NEB entries)
-#   kra: 12 local sites, 19 cluster functions, not fitted
-#   site: 12 local sites, 19 cluster functions, not fitted
+#   Na1-Na2 hops, local environment 4.0 Angstrom around either end
+#   kra: 14 local sites, 32 cluster functions, not fitted
+#   delta_e: 14 local sites, 14 cluster functions, not fitted
+#     from a lattice energy with clusters up to 4 Angstrom
 ```
 
 Check the number of cluster functions before running NEBs: you need clearly
 more NEB calculations than cluster functions. Reduce `cluster_cutoffs` (or drop
-triplets with `{2: 6.0}`) if there are too many.
+triplets) if there are too many.
 
 The arguments:
 
-- `site`: the site the hops start from (a CIF label, e.g. `"Na1"`); the
-  local environment is centered on it, and the hops go to its neighboring
-  sites that can hold the mobile ion. The default is the first site that can
-  hold a vacancy.
-- `hop=("Na1", "Na2")` instead of `site`: an environment centered on each
-  Na1-Na2 hop, holding the sites within `cutoff` of either end (see below).
+- `hop`: the two ends of the hops (CIF labels); the environment holds the
+  sites within `cutoff` of either end.
+- `site` instead of `hop`: the site the hops start from, e.g. `"Na1"`, with
+  the environment centered on it (see
+  [below](#site-centered-environments) for its limits).
 - `cutoff`: radius of the local environment in angstrom. Use the cutoff of
   your events (`kmcpy.HopEvents(cutoff=...)`).
 - `cluster_cutoffs`: largest pair (`2`), triplet (`3`), and quadruplet (`4`)
   size in angstrom; sizes not listed are not used. Point clusters are always
-  included. `{"kra": {...}, "site": {...}}` gives the two parts different
-  clusters.
+  included. `{"kra": {...}, "delta_e": {...}}` gives the two parts different
+  clusters. Those of `delta_e` are clusters of the lattice energy (see
+  below) and are at most as large as `cutoff`.
 - `delta_e=False`: build only the KRA part (no ΔE term).
 
 The model records its hop and local environment. It lists NEB configurations
@@ -123,21 +125,10 @@ a simulation with this model needs no `events=`.
 
 ### Hop-centered environments
 
-With `site=`, the environment is a sphere around the start site, and every
-hop from that site shares it. With `hop=`, each hop has its own environment:
-the sites within `cutoff` of either end, listed relative to the hop
+With `hop=`, each hop has its own environment, listed relative to the hop
 direction. The site just ahead of the moving ion is the same local site for
-every hop, so the model can tell sites in front of the ion from sites behind
-it.
-
-```python
-model = kmcpy.LCEBarrierModel.build(lattice, hop=("Na1", "Na2"), cutoff=4.0, cluster_cutoffs={2: 4.0})
-print(model)
-# LCEBarrierModel (0 NEB entries)
-#   Na1-Na2 hops, local environment 4.0 Angstrom around either end
-#   kra: 14 local sites, 32 cluster functions, not fitted
-#   site: 14 local sites, 32 cluster functions, not fitted
-```
+every hop, whichever way it points in the crystal, so all hops share one set
+of coefficients.
 
 Clusters share a coefficient only if a symmetry of the crystal that keeps
 the hop maps one onto the other. A hop has less symmetry than a site, so a
@@ -150,6 +141,42 @@ NEB entries are read the same way: kMCpy places the environment on the
 midpoint of the moving atom's path, turned to match its direction. The
 simulation cell (and the cells passed to `model.endpoint_pairs`) must be
 large enough that no site appears twice in a hop's environment.
+
+### Energy changes and detailed balance
+
+ΔE is the difference of the energy of the lattice after and before the hop.
+All hops must take it from the same energy: then the energy changes along
+any closed loop of hops add up to zero, and the rates obey detailed balance.
+If ΔE is fitted to each hop's environment on its own, they do not, and the
+ions keep drifting around the loops. The jump diffusivity and the
+conductivity then grow with the length of the run and the Haven ratio goes
+to zero, however good the fit is.
+
+A `hop=` model is therefore fitted through a cluster expansion of the lattice
+energy,
+
+$$
+E(\sigma) = \sum_t J_t \sum_{c \in t} \Phi_c(\sigma), \qquad
+\Delta E = \sum_t J_t \left[\Phi_t(\text{after}) - \Phi_t(\text{before})\right]
+$$
+
+where a term `t` holds the clusters that the crystal's space group maps onto
+each other. Only clusters that contain an end of the hop change, so ΔE needs
+nothing beyond the local environment, and `model.fit(entries)` fits the `J`
+to the same `delta_e` values. There are fewer of them than free coefficients
+(8 instead of 32 for pairs and triplets up to 4 Angstrom around the Na1-Na2
+hop), so fewer NEB calculations are needed. A larger fitting error than that
+of a free fit is the part of the data that no such energy describes: use
+larger clusters, or check whether other atoms moved between the end points
+(kMCpy warns when they changed sites).
+
+### Site-centered environments
+
+With `site="Na1"`, the environment is a sphere around the start site and
+every hop from that site shares it. The model cannot tell the hops from one
+site to its neighbors apart, and its ΔE is fitted for each hop on its own,
+without detailed balance; kMCpy warns when such a model runs. Use it to
+reproduce earlier work, or for barriers without ΔE (`delta_e=False`).
 
 The model uses the local-site order of the event generator, so it lines up
 with events from `kmcpy.HopEvents`; the simulation checks this when it starts.
@@ -173,11 +200,10 @@ model. `delta_e_model` may be omitted.
 from kmcpy.models import LocalClusterExpansion, LocalClusterSpace
 
 space = LocalClusterSpace.build(
-    lattice, site="Na1", cutoff=4.0, cluster_cutoffs={2: 6.0, 3: 6.0}
+    lattice, hop=("Na1", "Na2"), cutoff=4.0, cluster_cutoffs={2: 4.0}
 )
-print(space)    # LocalClusterSpace: 12 local sites, 19 cluster functions, centered on Na1
 kra = LocalClusterExpansion(space)                       # target="kra" (default)
-delta_e = LocalClusterExpansion(space, target="delta_e")
+delta_e = LocalClusterExpansion(space, target="delta_e", energy_cutoffs=[4.0, 4.0, 0.0])
 model = kmcpy.LCEBarrierModel(kra_model=kra, delta_e_model=delta_e)
 ```
 An LCE with `target="delta_e"` returns the energy change ΔE for the event's

@@ -408,6 +408,19 @@ run instead of the last sample.
 
 ### Fixes
 
+- Delta E of hop-centered LCE models (`LCEBarrierModel.build(hop=...)`) is
+  now fitted as the difference of one lattice energy
+  (`kmcpy.models.lce.lattice_energy.LatticeEnergy`), so the rates obey
+  detailed balance. A Delta E fitted for each hop on its own does not add up
+  to zero around closed loops of hops: the ions drift, the jump diffusivity
+  and conductivity grow with the length of the run, and the Haven ratio goes
+  to zero. The fit has fewer free coefficients; the simulation evaluates the
+  model as before. `cluster_cutoffs` of the `delta_e` part are now the
+  clusters of that energy. Site-centered models (`site=`) cannot tell the
+  hops from one site apart and keep the free fit; running a model with one
+  warns. Refit such models with `hop=`.
+- Reading an NEB entry with `hop=` warns when sites around the hop differ
+  between its end points (another atom moved, or the cell is too small).
 - Site-centered LCE models (`HopEvents(site=...)`, the NASICON setup) gave
   wrong rates for hops backwards, in every version before 0.5. The
   environment of a site-centered event is the local sites around the start

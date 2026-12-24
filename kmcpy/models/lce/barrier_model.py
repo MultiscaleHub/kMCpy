@@ -8,6 +8,7 @@ Author: Zeyu Deng
 """
 
 import logging
+import warnings
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Callable, Mapping, Optional, Sequence, TYPE_CHECKING
@@ -35,8 +36,6 @@ PART_TARGETS = {"kra": "e_kra", "delta_e": "delta_e"}
 # Payload key of the energy-change part, and all keys of the payload.
 DELTA_E_KEY = "delta_e"
 PAYLOAD_KEYS = frozenset({"@module", "@class", "kra", DELTA_E_KEY, "environment", "entries", "fit_report"})
-# Alphas tried when fit() chooses alpha by leave-one-out cross-validation.
-
 
 
 class LCEBarrierModel(BarrierModel):
@@ -122,6 +121,9 @@ class LCEBarrierModel(BarrierModel):
                 state = "fitted" if model.has_parameters() else "not fitted"
                 space = model.cluster_space
                 lines.append(f"  {part}: {space.n_sites} local sites, {space.n_functions} cluster functions, {state}")
+                if model.energy_cutoffs is not None:
+                    sizes = ", ".join(f"{size:g}" for size in model.energy_cutoffs if size)
+                    lines.append(f"    from a lattice energy with clusters up to {sizes or 0} Angstrom")
             elif model is not None:
                 lines.append(f"  {part}: {type(model).__name__}")
         if self.fit_report is not None:
@@ -149,15 +151,20 @@ class LCEBarrierModel(BarrierModel):
             hop: ``(start, end)`` labels, e.g. ``("Na1", "Na2")``, to center
                 the environment on each hop instead: the sites within
                 ``cutoff`` of either end, with clusters grouped by the
-                symmetry of the hop. For a hop between identical sites
-                (``("Li1", "Li1")``), the KRA part is fitted symmetric and the
-                site part antisymmetric under reversing the hop.
+                symmetry of the hop. Needed for an energy change that obeys
+                detailed balance: it is fitted as the difference of one
+                lattice energy (``LatticeEnergy``). With ``site``, the model
+                cannot tell the hops from one site apart and fits Delta E for
+                each hop on its own, so conductivities and Haven ratios are
+                not reliable.
             cutoff: Radius of the local environment (Angstrom).
             cluster_cutoffs: Largest cluster size per cluster type (Angstrom),
                 e.g. ``{2: 6.0, 3: 6.0}`` for pairs and triplets up to 6
                 Angstrom and no quadruplets (the default). Use
                 ``{"kra": {...}, "delta_e": {...}}`` to give the two parts
-                different clusters.
+                different clusters. With ``hop``, those of ``delta_e`` are the
+                clusters of the lattice energy (hop sites included), at most
+                as large as ``cutoff``.
             delta_e: Also build an energy-change part (fitted to ``delta_e``).
             local_site_order: Ordering of the local sites. The default is
                 the order the event generator uses, so the model lines up
@@ -176,6 +183,12 @@ class LCEBarrierModel(BarrierModel):
         parts = {}
         for part in ("kra", "delta_e") if delta_e else ("kra",):
             sizes = tuple(cluster_cutoff_list(_per_part(cluster_cutoffs, part)))
+            energy_cutoffs = None
+            if part == "delta_e" and hop is not None:
+                # Clusters of the lattice energy, which include an end of the hop:
+                # without it, a triplet is a pair of local sites.
+                energy_cutoffs = [min(size, float(cutoff)) for size in sizes]
+                sizes = (energy_cutoffs[1], energy_cutoffs[2], 0.0)
             if sizes not in spaces:
                 spaces[sizes] = LocalClusterSpace.build(
                     lattice_structure,
@@ -184,7 +197,7 @@ class LCEBarrierModel(BarrierModel):
                     cluster_cutoffs=dict(zip((2, 3, 4), sizes)),
                     local_site_order=local_site_order,
                 )
-            parts[part] = LocalClusterExpansion(spaces[sizes], target=part)
+            parts[part] = LocalClusterExpansion(spaces[sizes], target=part, energy_cutoffs=energy_cutoffs)
         composite = cls(kra_model=parts["kra"], delta_e_model=parts.get("delta_e"))
         if hop is not None:
             composite.environment = {"hop": list(hop), "cutoff": float(cutoff)}
@@ -353,6 +366,15 @@ class LCEBarrierModel(BarrierModel):
 
     def initialize_state(self, *, state: "SimulationState", event_library=None, settings=None) -> None:
         """Initialize both parts, and the batched rates when both are plain LCEs."""
+        if isinstance(self.delta_e_model, LocalClusterExpansion) and self.delta_e_model.breaks_detailed_balance:
+            warnings.warn(
+                "This model's Delta E was fitted for each hop on its own, so the rates do not obey "
+                "detailed balance: the ions drift, and the jump diffusivity, conductivity and Haven "
+                "ratio grow with the length of the run. Build the model with hop=(start, end) and fit "
+                "it again to get Delta E from one lattice energy.",
+                UserWarning,
+                stacklevel=2,
+            )
         for model in (self.kra_model, self.delta_e_model):
             if model is not None:
                 model.initialize_state(state=state, event_library=event_library, settings=settings)

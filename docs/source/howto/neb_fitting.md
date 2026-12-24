@@ -29,7 +29,7 @@ local environment around the hop.
   endpoints must have the same atom order; their cells may differ by up to
   5% (endpoints relaxed with a free cell). Paths through an intermediate
   site are read one hop at a time with `images=(start, end)`.
-- **Center end**: the local environment is tried at the initial position of
+- **Center end** (`site=` models): the local environment is tried at the initial position of
   the hopping atom, then at its final position; the first that fits is used.
   If it is the final position, the entry is read as the reverse hop: `e_kra`
   is unchanged and `delta_e` changes sign.

@@ -2,13 +2,16 @@
 """
 This module provides classes and functions to build a Local Cluster Expansion (LCE) model for kinetic Monte Carlo (KMC) simulations, particularly for ionic conductors such as NaSICON materials. The main class, `LocalClusterExpansion`, reads a crystal structure file (e.g., CIF format), processes the structure to define a local migration unit, and generates clusters (points, pairs, triplets, quadruplets) within a specified cutoff. The clusters are grouped into orbits based on symmetry, and the resulting model can be serialized to JSON for use in KMC simulations.
 """
-import numpy as np
 import logging
 import warnings
+from typing import Sequence
+
+import numpy as np
 from kmcpy.io.neb import match_neb_entry
 from kmcpy.models.base import PropertyModel
 from kmcpy.event.direction import DEFAULT_HOP_STATE_CODES, event_direction
 from kmcpy.models.lce.cluster_space import LocalClusterSpace
+from kmcpy.models.lce.lattice_energy import LatticeEnergy
 from kmcpy.models.lce.fitting.report import PartFit
 from kmcpy.models.lce.kernels import LCEKernelInputs, binary_cluster_masks
 
@@ -51,6 +54,10 @@ class LocalClusterExpansion(PropertyModel):
     (``E_after_hop - E_before_hop``, fitted in the event's own orientation;
     ``predict`` gives it for the direction the event would happen, so it
     changes sign with the direction).
+
+    ``energy_cutoffs`` (``delta_e`` only): the fit makes Delta E the difference
+    of a lattice energy with clusters up to these sizes (``LatticeEnergy``), so
+    that the rates obey detailed balance. ``None``: Delta E is fitted freely.
     """
 
     MODEL_TYPE = "lce"
@@ -62,11 +69,15 @@ class LocalClusterExpansion(PropertyModel):
         cluster_space: LocalClusterSpace | None = None,
         name: str = "LocalClusterExpansion",
         target: str = "kra",
+        energy_cutoffs: Sequence[float] | None = None,
     ):
         super().__init__(name=name)
         self.name = name
         self.cluster_space = cluster_space
         self.target = target
+        if energy_cutoffs is not None and target != "delta_e":
+            raise ValueError("energy_cutoffs is for target='delta_e'")
+        self.energy_cutoffs = None if energy_cutoffs is None else [float(value) for value in energy_cutoffs]
 
         # Fitted parameters (from set_parameters()).
         self.keci: list[float] | None = None
@@ -149,19 +160,23 @@ class LocalClusterExpansion(PropertyModel):
             weight_values = np.array([float(weights.get(name, 1.0)) for name in names])
 
         symmetry = "symmetric" if self.target == "kra" else "antisymmetric"
+        tie, fit_intercept = self._fit_constraint(symmetry)
         alpha_from_cv = alpha is None
         if alpha_from_cv:
             from kmcpy.models.lce.fitting.lasso import select_alpha  # scikit-learn: loaded for fits only
 
-            tie = space.tie_matrix(symmetry) if space.hop_swaps else None
             alpha = select_alpha(
                 correlation_matrix if tie is None else correlation_matrix @ tie,
                 targets,
-                fit_intercept=not (tie is not None and symmetry == "antisymmetric"),
+                fit_intercept=fit_intercept,
             )
         parameters, predicted, _ = self.fit_correlations(
             correlation_matrix, targets, weights=weight_values, alpha=float(alpha), symmetry=symmetry
         )
+        # The coefficients that were free in the fit.
+        free = np.asarray(parameters.keci)
+        if tie is not None:
+            free = np.linalg.lstsq(tie, free, rcond=None)[0]
         return PartFit(
             part=self.target,
             target=attribute,
@@ -173,9 +188,24 @@ class LocalClusterExpansion(PropertyModel):
             weights=weight_values.tolist(),
             rmse=float(parameters.rmse),
             loocv=float(parameters.loocv),
-            n_nonzero=int(np.count_nonzero(np.abs(parameters.keci) > 1e-8)),
-            n_features=len(parameters.keci),
+            n_nonzero=int(np.count_nonzero(np.abs(free) > 1e-8)),
+            n_features=len(free),
         )
+
+    @property
+    def breaks_detailed_balance(self) -> bool:
+        """Whether this is a Delta E fitted for each hop on its own, not from one lattice energy."""
+        return self.target == "delta_e" and self.energy_cutoffs is None
+
+    def _fit_constraint(self, symmetry: str | None) -> tuple[np.ndarray | None, bool]:
+        """``(tie_matrix, fit_intercept)`` of a fit (see ``fit_lce_coefficients``)."""
+        space = self.cluster_space
+        if self.energy_cutoffs is not None:
+            energy = LatticeEnergy(space, self.energy_cutoffs)
+            return energy.tie_matrix, energy.fit_intercept
+        if symmetry is not None and space is not None and space.hop_swaps:
+            return space.tie_matrix(symmetry), symmetry != "antisymmetric"
+        return None, True
 
     def fit_correlations(
         self,
@@ -200,15 +230,14 @@ class LocalClusterExpansion(PropertyModel):
                 (E_KRA, the same for the reversed hop) or ``"antisymmetric"``
                 (an energy change, opposite for the reversed hop; no constant
                 term). Ties the coefficients of reversed-hop partners.
+                Not used with ``energy_cutoffs``, which implies it.
 
         Returns:
             ``(parameters, predicted, targets)``.
         """
         from kmcpy.models.lce.fitting.lasso import fit_lce_coefficients  # scikit-learn: loaded for fits only
 
-        tie = None
-        if symmetry is not None and self.cluster_space is not None and self.cluster_space.hop_swaps:
-            tie = self.cluster_space.tie_matrix(symmetry)
+        tie, fit_intercept = self._fit_constraint(symmetry)
         parameters, predicted, actual = fit_lce_coefficients(
             correlation_matrix,
             targets,
@@ -216,7 +245,7 @@ class LocalClusterExpansion(PropertyModel):
             alpha=alpha,
             max_iter=max_iter,
             normalize=normalize,
-            fit_intercept=not (tie is not None and symmetry == "antisymmetric"),
+            fit_intercept=fit_intercept,
             tie_matrix=tie,
             **self._fit_metadata(),
         )
@@ -243,6 +272,7 @@ class LocalClusterExpansion(PropertyModel):
     PAYLOAD_KEYS = frozenset({
         "name",
         "target",
+        "energy_cutoffs",
         "basis",
         "orbits",
         "orbit_fingerprints",
@@ -279,6 +309,7 @@ class LocalClusterExpansion(PropertyModel):
             LocalClusterSpace.from_dict(data),
             name=data.get("name") or cls.__name__,
             target=data.get("target", "kra"),
+            energy_cutoffs=data.get("energy_cutoffs"),
         )
 
     def as_dict(self):
@@ -289,6 +320,8 @@ class LocalClusterExpansion(PropertyModel):
             "name": self.name,
             "target": self.target,
         }
+        if self.energy_cutoffs is not None:
+            payload["energy_cutoffs"] = self.energy_cutoffs
         space = self.cluster_space.as_dict()
         payload.update({key: value for key, value in space.items() if not key.startswith("@")})
         return payload

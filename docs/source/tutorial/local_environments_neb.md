@@ -15,15 +15,15 @@ configurations of that environment as initial/final structures for NEB
 calculations:
 
 ```python
-supercell = lattice.make_supercell((2, 2, 1), in_place=False)   # or the unit cell `lattice`
+supercell = lattice.make_supercell((2, 2, 2), in_place=False)
 pairs = model.endpoint_pairs(supercell, variable_species=["Si", "P"], max_results=20)
 for index, pair in enumerate(pairs):
     pair.initial.to(f"neb/{index:03d}/initial.vasp")
     pair.final.to(f"neb/{index:03d}/final.vasp")
 ```
 
-- The first argument is the cell of the NEB calculations: the unit cell or a
-  supercell. Both endpoints have the same atom order.
+- The first argument is the cell of the NEB calculations, large enough that no
+  site appears twice in the environment of the hop. Both endpoints have the same atom order.
 - `variable_species`: species to vary on the local sites; `species_counts`
   (e.g. `{"Si": 2, "P": 1}`) fixes the composition. The two hop sites are set
   by each pair (ion at the start, vacancy at the end), so they are neither
@@ -90,7 +90,7 @@ entry = NEBEntry(initial, final, energies=[e_initial, e_ts, e_final], name="neb/
 Each entry provides, in meV:
 
 - `entry.e_kra`: `E_ts - (E_initial + E_final) / 2`, fitted by the KRA part,
-- `entry.delta_e`: `E_final - E_initial`, fitted by the site part,
+- `entry.delta_e`: `E_final - E_initial`, fitted by the ΔE part,
 - `entry.barrier`: `E_ts - E_initial`.
 
 The highest image is taken as the transition state.
@@ -108,11 +108,13 @@ When the model is fitted, it reads each entry locally:
    from every site that allows it, or between two sites, is an error.
 2. The hopping atom is the atom that moves most between `initial` and
    `final`.
-3. The local environment is placed at the end of the hop that fits it (the
-   `Na1` end for a `site="Na1"` model). An NEB run in the other direction is
+3. The local environment is placed on the hop, turned by a symmetry of the
+   crystal (for a `site="Na1"` model, at its `Na1` end). An NEB run in the other direction is
    recognized; its `delta_e` is used with the opposite sign.
 4. Each local site takes the species of the atom on it, or is vacant if
-   there is none.
+   there is none. If a site around the hop differs between the two endpoints
+   (another atom moved to a new site during relaxation), kMCpy warns: ΔE is
+   then not that of one hop, and the entry is better left out.
 
 An entry that does not fit (another kind of hop, or another structure) is
 reported by name. Hops around symmetry-equivalent sites are read through the
