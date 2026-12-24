@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Any, Optional
 
 import numba as nb
 import numpy as np
-import pandas as pd
 
 from kmcpy.simulator.property import (
     BUILTIN_PROPERTY_FIELDS,
@@ -458,7 +457,8 @@ class Tracker:
         rows += [[name, self.series[name][-1], RESULT_UNITS[name]] for name in SERIES_FIELDS]
         for name, records in self._property_records.items():
             rows.append([name, records[-1].value if records else float("nan"), "user-defined"])
-        logger.info("Tracker Summary:\n%s", pd.DataFrame(rows, columns=["Property", "Value", "Unit"]).to_string(index=False))
+        lines = [f"{name:<28}{value!s:>24}  {unit}" for name, value, unit in [("Property", "Value", "Unit"), *rows]]
+        logger.info("Tracker Summary:\n%s", "\n".join(lines))
 
     def records(self, name: str, start: int = 0) -> list[dict[str, Any]]:
         return [

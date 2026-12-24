@@ -1,6 +1,8 @@
 """Results, the HDF5 result file, trajectories, settings and old input files."""
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import h5py
@@ -423,3 +425,32 @@ def test_shared_writer_has_no_lattice_parts(tmp_path):
         assert "events" not in handle and "trajectory" not in handle
         assert sorted(handle["final"]) == ["displacement", "hop_counter", "squared_hop_sum"]
         assert handle["series/msd"][()].tolist() == [2.0]
+
+
+def test_a_run_and_its_transport_do_not_load_pandas(tmp_path):
+    """pandas is slow to load; only the ``series`` and ``blocks`` tables need it."""
+    code = f"""
+import logging, sys
+logging.basicConfig(level=logging.INFO)
+import kmcpy
+from kmcpy.structure import Occupation
+lattice = kmcpy.LatticeStructure.from_cif(
+    {str(CIF)!r}, {{"Na": ["Na", "X"], "Si": ["Si", "P"]}}, primitive=True
+).make_supercell((2, 1, 1))
+simulation = kmcpy.Simulation(
+    lattice,
+    events=kmcpy.HopEvents(**{EVENTS!r}),
+    model=kmcpy.RuleBarrierModel.constant_barrier(300.0),
+    occupation=Occupation.random(lattice, {{"Na": 0.75}}, seed=1),
+    temperature=573.0, kmc_passes=4, random_seed=3, attempt_frequency=5e12,
+)
+simulation.run({str(tmp_path / "run.h5")!r})
+results = kmcpy.Results.from_file({str(tmp_path / "run.h5")!r})
+results.transport("blocks"), results.transport("start")
+assert "pandas" not in sys.modules
+assert list(results.series["time"]) == list(results.series_data["time"])
+assert list(results.blocks["end_time"]) == list(results.block_data["end_time"])
+"""
+    run = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=Path(__file__).parents[1])
+    assert run.returncode == 0, run.stderr
+    assert "Tracker Summary" in run.stderr

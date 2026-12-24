@@ -14,7 +14,6 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 
 import h5py
 import numpy as np
-import pandas as pd
 
 from kmcpy.simulator.result_file import (
     EVENT_LIBRARY_ARRAYS,
@@ -36,6 +35,8 @@ from kmcpy.simulator.transport import (
 )
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from kmcpy.simulator.settings import SimulationSettings
     from kmcpy.structure.occupation import Occupation
 
@@ -46,6 +47,8 @@ class Results:
     Attributes:
         series: Every sample of the built-in properties (``pandas.DataFrame``;
             units in ``units``).
+        series_data, block_data: The columns of ``series`` and ``blocks`` as
+            numpy arrays by name, without loading pandas.
         properties: Attached properties: name -> list of
             ``{"step", "time", "value"}`` records.
         units: Unit of each quantity.
@@ -88,7 +91,7 @@ class Results:
     ) -> None:
         self.settings = settings
         self.simulation = dict(simulation)
-        self._series = {name: np.asarray(series.get(name, ()), dtype=np.float64) for name in SERIES_FIELDS}
+        self.series_data = {name: np.asarray(series.get(name, ()), dtype=np.float64) for name in SERIES_FIELDS}
         self.properties = {name: list(records) for name, records in properties.items()}
         self.final_occupation = final_occupation
         self.final_displacement = np.asarray(final_displacement, dtype=np.float64)
@@ -105,7 +108,7 @@ class Results:
         self.complete = bool(complete)
         self.path = path
         blocks = blocks or {}
-        self._blocks = {name: np.asarray(blocks.get(name, ()), dtype=np.float64) for name in BLOCK_FIELDS}
+        self.block_data = {name: np.asarray(blocks.get(name, ()), dtype=np.float64) for name in BLOCK_FIELDS}
         self.transport_system = transport_system
         self._estimates: dict[str, TransportEstimate] = {}
 
@@ -118,7 +121,9 @@ class Results:
         Angstrom), ``squared_displacement_sum`` (sum_i |dr_i|^2, Angstrom^2)
         and ``squared_hop_sum`` (sum of squared hop lengths, Angstrom^2).
         """
-        return pd.DataFrame(self._blocks)
+        import pandas as pd  # slow to load; the data itself is in block_data
+
+        return pd.DataFrame(self.block_data)
 
     def transport(self, estimator: str | None = None) -> TransportEstimate:
         """Transport coefficients with errors from ``estimator``.
@@ -140,10 +145,12 @@ class Results:
     @property
     def series(self) -> pd.DataFrame:
         """All samples of the built-in properties, one row per sample."""
-        return pd.DataFrame(self._series)
+        import pandas as pd  # slow to load; the data itself is in series_data
+
+        return pd.DataFrame(self.series_data)
 
     def _last(self, name: str) -> float:
-        values = self._series[name]
+        values = self.series_data[name]
         return float(values[-1]) if len(values) else math.nan
 
     @property
@@ -204,7 +211,7 @@ class Results:
     def __repr__(self) -> str:
         state = "complete" if self.complete else "incomplete"
         return (
-            f"Results({self.settings.name!r}, {len(self._series['time'])} samples, "
+            f"Results({self.settings.name!r}, {len(self.series_data['time'])} samples, "
             f"time={self.time:.4g} s, {state})"
         )
 
@@ -220,9 +227,9 @@ class Results:
             units=self.units,
         )
         try:
-            writer.append_series({name: values.tolist() for name, values in self._series.items()})
+            writer.append_series({name: values.tolist() for name, values in self.series_data.items()})
             if self.transport_system is not None:
-                writer.write_blocks(self._blocks, self.transport_system)
+                writer.write_blocks(self.block_data, self.transport_system)
             writer.write_properties(self.properties)
             if trajectory is not None:
                 writer.start_trajectory(

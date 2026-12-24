@@ -141,9 +141,9 @@ def _run_sums(results: Results) -> tuple[float, float, float, float]:
     total = displacement.sum(axis=0)
     squared_hops = results.final_squared_hop_sum
     if squared_hops is None:  # a file without per-ion sums: from the blocks
-        squared_hops = results.blocks["squared_hop_sum"].to_numpy()
-    blocks = results.blocks
-    start = float(blocks["start_time"].iloc[0]) if len(blocks) else 0.0
+        squared_hops = results.block_data["squared_hop_sum"]
+    starts = results.block_data["start_time"]
+    start = float(starts[0]) if len(starts) else 0.0
     return (
         float(total @ total),
         float(np.einsum("ij,ij->", displacement, displacement)),
@@ -153,8 +153,8 @@ def _run_sums(results: Results) -> tuple[float, float, float, float]:
 
 
 def _block_sums(results: Results) -> list[tuple[float, float, float, float]]:
-    blocks = results.blocks
-    total = blocks[["total_displacement_x", "total_displacement_y", "total_displacement_z"]].to_numpy()
+    blocks = results.block_data
+    total = np.stack([blocks[f"total_displacement_{axis}"] for axis in "xyz"], axis=1)
     return list(zip(
         np.sum(total**2, axis=1),
         blocks["squared_displacement_sum"],

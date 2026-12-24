@@ -222,30 +222,30 @@ def estimate_from_sums(
 
 def block_estimate(results: "Results") -> TransportEstimate:
     """The ``"blocks"`` estimator (see the module docstring)."""
-    blocks = results.blocks
+    blocks = results.block_data
     system = results.transport_system
-    if system is None or len(blocks) == 0:
+    if system is None or len(blocks["end_time"]) == 0:
         return _empty("blocks")
-    total = blocks[["total_displacement_x", "total_displacement_y", "total_displacement_z"]].to_numpy()
+    total = np.stack([blocks[f"total_displacement_{axis}"] for axis in "xyz"], axis=1)
     return estimate_from_sums(
         system,
         np.sum(total**2, axis=1),
-        blocks["squared_displacement_sum"].to_numpy(),
-        blocks["squared_hop_sum"].to_numpy(),
-        (blocks["end_time"] - blocks["start_time"]).to_numpy(),
+        blocks["squared_displacement_sum"],
+        blocks["squared_hop_sum"],
+        blocks["end_time"] - blocks["start_time"],
         "blocks",
     )
 
 
 def start_estimate(results: "Results") -> TransportEstimate:
     """The ``"start"`` estimator: the last sample of ``series``, without errors."""
-    series = results.series
+    series = results.series_data
     fields = {}
     for name in TRANSPORT_QUANTITIES:
-        values = series[name].to_numpy() if name in series else np.zeros(0)
+        values = series[name] if name in series else np.zeros(0)
         fields[name] = float(values[-1]) if len(values) else math.nan
         fields[f"{name}_error"] = math.nan
-    return TransportEstimate(estimator="start", samples=1 if len(series) else 0, **fields)
+    return TransportEstimate(estimator="start", samples=1 if len(series["time"]) else 0, **fields)
 
 
 def _empty(estimator: str) -> TransportEstimate:
