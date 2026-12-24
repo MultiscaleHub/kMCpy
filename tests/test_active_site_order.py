@@ -3,6 +3,7 @@ from pymatgen.core import Lattice, Structure
 
 from kmcpy.structure import LatticeStructure
 from kmcpy.structure.active_site_order import ActiveSiteOrder
+from kmcpy.structure.sites import nearest_image_vectors
 
 
 def _structure():
@@ -139,7 +140,14 @@ def test_active_site_vectors_are_nearest_image_hops():
     vectors = order.active_site_vectors(pairs)
     distances = [active.get_distance(int(i), int(j)) for i, j in pairs]
     np.testing.assert_allclose(np.linalg.norm(vectors, axis=1), distances, atol=1e-10)
-    np.testing.assert_array_equal(order.active_site_vectors(pairs[:, ::-1]), -vectors)
+    # The reversed hop goes the opposite way, unless two images are equally near
+    # (then either is right, and rounding decides).
+    _, margin = nearest_image_vectors(
+        active.frac_coords[pairs[:, 1]] - active.frac_coords[pairs[:, 0]], active.lattice.matrix, return_margin=True
+    )
+    unique = margin > 1e-6
+    assert 0 < unique.sum() < len(pairs)
+    np.testing.assert_allclose(order.active_site_vectors(pairs[unique, ::-1]), -vectors[unique], atol=1e-12)
     end = active.frac_coords[pairs[:, 0]] + np.linalg.solve(active.lattice.matrix.T, vectors.T).T
     delta = end - active.frac_coords[pairs[:, 1]]
     np.testing.assert_allclose(delta - np.round(delta), 0, atol=1e-10)

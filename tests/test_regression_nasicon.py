@@ -124,4 +124,8 @@ def test_seeded_run_matches_reference(lattice, case, tmp_path, monkeypatch):
     assert sorted(key.split("/", 1)[1] for key in keys) == sorted(data)
     for key in keys:
         name = key.split("/", 1)[1]
-        np.testing.assert_array_equal(data[name], reference[key], err_msg=f"{case}: {name}")
+        if np.issubdtype(reference[key].dtype, np.floating):
+            # Sums of floats may differ in the last digit between machines (numpy, CPU).
+            np.testing.assert_allclose(data[name], reference[key], rtol=1e-12, atol=1e-12, err_msg=f"{case}: {name}")
+        else:
+            np.testing.assert_array_equal(data[name], reference[key], err_msg=f"{case}: {name}")

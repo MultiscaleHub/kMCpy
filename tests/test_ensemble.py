@@ -57,7 +57,7 @@ def test_run_seeds_runs_each_seed_and_combines_runs_as_a_ratio_of_sums(lattice, 
     got = ensemble.transport().as_dict()
     for key, value in expected.as_dict().items():
         assert got[key] == (value if isinstance(value, str) else pytest.approx(value, rel=1e-12)), key
-    assert ensemble.conductivity == expected.conductivity and np.isfinite(ensemble.conductivity_error)
+    assert ensemble.conductivity == pytest.approx(expected.conductivity, rel=1e-12) and np.isfinite(ensemble.conductivity_error)
     assert ensemble.transport().samples == 3
 
     pooled = ensemble.transport("blocks")
